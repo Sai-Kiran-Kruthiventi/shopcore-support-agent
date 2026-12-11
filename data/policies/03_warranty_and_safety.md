@@ -1,0 +1,4 @@
+# Hardware Warranty & Battery Safety Policy
+- Warranty Coverage: All Electronics, Computing, Audio, and Smart Home products carry a 1-year limited manufacturer warranty (2 years for Prime members) covering factory defects.
+- Accidental Damage: Drops, liquid spills, and unauthorized repairs are not covered under the standard warranty.
+- Battery Safety Hazard (Urgent Escalation): If any device with a lithium-ion battery is overheating, smoking, emitting odor, or has a swollen casing, instruct the user to stop charging/using it immediately, place it on a non-flammable surface, do not puncture it, and escalate immediately with Urgent priority.

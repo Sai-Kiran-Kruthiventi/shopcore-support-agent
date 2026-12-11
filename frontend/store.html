@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopCore — Everyday Essentials, Engineered to Last</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #f6f3f8;
+      --bg-warm: #faf7f6;
+      --surface: #ffffff;
+      --surface-soft: #f1ecf4;
+      --plum-deep: #24162b;
+      --plum: #3b2344;
+      --plum-mid: #6b4372;
+      --plum-soft: #966a9a;
+      --ink: #1c1520;
+      --ink-muted: #695e72;
+      --border: #e5dde9;
+      --border-strong: #d3c6db;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .mono { font-family: var(--font-mono); }
+    button, input, select { font-family: inherit; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 22px; border-radius: 999px; border: 1px solid var(--plum);
+      background: var(--plum); color: #fff; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover { background: var(--plum-deep); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59,35,68,0.22); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: #fff; color: var(--plum-deep); border: 1px solid var(--border-strong); }
+    .btn-ghost:hover { background: var(--surface-soft); box-shadow: 0 6px 16px rgba(36,22,43,0.08); }
+    .btn-sm { padding: 8px 15px; font-size: 12.5px; }
+
+    /* Animations */
+    @keyframes floatSlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes auraDrift { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(24px,-18px) scale(1.06); } }
+    @keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* 1. SOLID SPLIT-SCREEN LOGIN / SIGN UP PAGE */
+    #authPage { min-height: 100vh; display: grid; grid-template-columns: 1.15fr 1fr; background: var(--bg-warm); }
+    #authPage.hidden { display: none; }
+    .auth-left {
+      position: relative; overflow: hidden; padding: 56px 64px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(145deg, #211328 0%, #372042 52%, #1a1020 100%); color: #f9f6fb;
+    }
+    .auth-aura {
+      position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+      animation: auraDrift 9s ease-in-out infinite;
+    }
+    .auth-aura.a1 { width: 420px; height: 420px; background: rgba(183,132,196,0.34); top: -90px; right: -80px; }
+    .auth-aura.a2 { width: 360px; height: 360px; background: rgba(235,189,184,0.22); bottom: -80px; left: -60px; animation-delay: -4s; }
+    .auth-showcase-grid { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 34px 0; }
+    .auth-float-card {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(12px); border-radius: 16px; padding: 18px 16px;
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+    .auth-float-card:nth-child(2) { animation-delay: -1.8s; margin-top: 18px; }
+    .auth-float-card:nth-child(3) { animation-delay: -3.4s; }
+
+    .auth-right {
+      display: flex; align-items: center; justify-content: center; padding: 48px 36px;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(196,167,208,0.22), transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(238,214,210,0.28), transparent 55%), #faf7fb;
+    }
+    .auth-box {
+      width: 100%; max-width: 430px; background: #fff; border: 1px solid var(--border);
+      border-radius: 24px; padding: 36px; box-shadow: 0 24px 60px rgba(36,22,43,0.08); animation: fadeUp 0.55s ease;
+    }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 999px; background: var(--surface-soft); margin: 22px 0 24px; }
+    .auth-tab { padding: 9px; border: none; border-radius: 999px; background: transparent; color: var(--ink-muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .auth-tab.active { background: var(--plum); color: #fff; }
+    .field-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: 6px; }
+    .input {
+      width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: #fff; color: var(--ink); font-size: 13.5px; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input:focus { outline: none; border-color: var(--plum-mid); box-shadow: 0 0 0 3px rgba(107,67,114,0.14); }
+
+    /* 2. STOREFRONT */
+    #storeApp.hidden { display: none; }
+    header {
+      position: sticky; top: 0; z-index: 40; height: 74px;
+      background: rgba(250,247,251,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+    }
+    .nav-inner { max-width: 1360px; height: 100%; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--plum-deep); font-weight: 700; font-size: 17px; letter-spacing: 0.04em; }
+    .nav-links { display: flex; gap: 32px; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
+    .nav-links a { text-decoration: none; color: inherit; cursor: pointer; }
+    .nav-links a:hover { color: var(--plum-deep); }
+    .nav-right { display: flex; align-items: center; gap: 12px; position: relative; }
+
+    .profile-menu {
+      position: absolute; top: 52px; right: 0; width: 250px; background: #fff;
+      border: 1px solid var(--border-strong); border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(36,22,43,0.14); padding: 10px; display: none; z-index: 60;
+    }
+    .profile-menu.open { display: block; animation: fadeUp 0.2s ease; }
+    .pm-head { padding: 10px 12px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+    .pm-item {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: none;
+      background: transparent; color: var(--ink); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .pm-item:hover { background: var(--surface-soft); color: var(--plum-deep); }
+    .pm-item.danger { color: #9f2d45; }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; padding: 96px 32px 84px; text-align: center;
+      background:
+        radial-gradient(ellipse 68% 58% at 22% 28%, rgba(238,211,206,0.45) 0%, transparent 65%),
+        radial-gradient(ellipse 64% 58% at 80% 35%, rgba(196,166,212,0.42) 0%, transparent 65%),
+        linear-gradient(180deg, #fbf9fc 0%, #f4eef7 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-eyebrow {
+      display: inline-flex; padding: 6px 16px; border-radius: 999px;
+      background: rgba(255,255,255,0.85); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--plum-mid);
+    }
+    .hero h1 { margin: 22px auto 16px; max-width: 820px; font-size: 66px; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; }
+    .hero h1 span { background: linear-gradient(90deg, #5e3866 0%, #9b6c9e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 0 auto 32px; max-width: 560px; font-size: 16px; color: var(--ink-muted); }
+
+    .hero-showcase { max-width: 1140px; margin: 56px auto 24px; display: grid; grid-template-columns: repeat(5,1fr); gap: 18px; align-items: center; }
+    .showcase-pill-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 24px 18px; text-align: left;
+      box-shadow: 0 22px 44px rgba(59,35,68,0.09); animation: floatSlow 6s ease-in-out infinite; cursor: pointer;
+    }
+    .showcase-pill-card:nth-child(1) { transform: rotate(-2deg); }
+    .showcase-pill-card:nth-child(2) { animation-delay: -1.2s; margin-top: -18px; }
+    .showcase-pill-card:nth-child(3) { animation-delay: -2.4s; padding: 30px 20px; background: linear-gradient(155deg, #2d1b36 0%, #4b2d56 100%); color: #fff; border-color: transparent; }
+    .showcase-pill-card:nth-child(4) { animation-delay: -3.6s; margin-top: -18px; }
+    .showcase-pill-card:nth-child(5) { animation-delay: -4.8s; transform: rotate(2deg); }
+
+    .marquee-wrap { overflow: hidden; background: var(--plum-deep); color: #efe7f3; padding: 15px 0; border-bottom: 1px solid var(--border); }
+    .marquee-track { display: flex; width: max-content; gap: 44px; animation: marqueeScroll 28s linear infinite; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; }
+
+    .ethos-section { max-width: 1360px; margin: 0 auto; padding: 84px 32px 24px; }
+    .ethos-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-top: 32px; }
+    .ethos-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 32px; transition: transform 0.25s, box-shadow 0.25s; }
+    .ethos-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(59,35,68,0.08); }
+
+    .catalog-section { max-width: 1360px; margin: 0 auto; padding: 64px 32px 110px; }
+    .store-grid { display: grid; grid-template-columns: 270px 1fr; gap: 30px; align-items: start; margin-top: 28px; }
+    .filter-panel { position: sticky; top: 94px; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 22px; box-shadow: 0 12px 30px rgba(36,22,43,0.04); }
+    .filter-group { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .filter-group:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+    .filter-title { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+    .cat-btn { display: block; width: 100%; text-align: left; padding: 8px 12px; margin-bottom: 4px; border-radius: 10px; border: none; background: transparent; color: var(--ink-muted); font-size: 13.5px; cursor: pointer; }
+    .cat-btn:hover { background: var(--surface-soft); color: var(--plum-deep); }
+    .cat-btn.active { background: var(--plum); color: #fff; font-weight: 600; }
+
+    .catalog-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; margin-bottom: 22px; }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .p-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; }
+    .p-card:hover { transform: translateY(-5px); border-color: var(--plum-soft); box-shadow: 0 22px 44px rgba(59,35,68,0.1); }
+    .sku-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--surface-soft); color: var(--plum); }
+    .p-specs { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); background: var(--bg-warm); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin: 12px 0 16px; }
+
+    footer { background: var(--plum-deep); color: #e6dce9; padding: 64px 32px 40px; }
+    .footer-inner { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 32px; }
+
+    /* Drawers & Modals */
+    .backdrop { position: fixed; inset: 0; background: rgba(28,21,32,0.45); backdrop-filter: blur(5px); z-index: 65; display: none; }
+    .backdrop.open { display: block; }
+    .drawer { position: fixed; top: 0; right: 0; width: 100%; max-width: 440px; height: 100vh; background: #fff; z-index: 70; display: none; flex-direction: column; box-shadow: -20px 0 60px rgba(36,22,43,0.16); }
+    .drawer.open { display: flex; }
+    .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 94%; max-width: 680px; max-height: 85vh; background: #fff; border-radius: 22px; border: 1px solid var(--border); z-index: 70; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 28px 70px rgba(36,22,43,0.22); }
+    .modal.open { display: flex; }
+
+    /* 3. FULL-SCREEN CUSTOMER SUPPORT VIEW */
+    #supportView {
+      position: fixed; inset: 0; z-index: 95;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(238,211,206,0.35), transparent 50%),
+        radial-gradient(circle at 85% 20%, rgba(196,166,212,0.32), transparent 50%), #faf8fb;
+      display: none; flex-direction: column;
+    }
+    #supportView.open { display: flex; }
+    .sup-header { height: 68px; padding: 0 28px; background: rgba(255,255,255,0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .sup-feed { flex: 1; overflow-y: auto; padding: 32px 24px 120px; }
+    .sup-thread { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .msg-row { display: flex; width: 100%; }
+    .msg-row.agent { justify-content: flex-start; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-bubble { max-width: 76%; padding: 14px 18px; border-radius: 20px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; animation: fadeUp 0.22s ease; }
+    .msg-row.agent .msg-bubble { background: #fff; color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 6px; box-shadow: 0 6px 20px rgba(36,22,43,0.05); }
+    .msg-row.user .msg-bubble { background: var(--plum); color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 8px 24px rgba(59,35,68,0.18); }
+
+    .sup-composer-wrap { padding: 16px 24px 26px; background: linear-gradient(180deg, rgba(250,248,251,0) 0%, #faf8fb 35%); }
+    .sup-composer {
+      max-width: 820px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
+      background: #fff; border: 1px solid var(--border-strong); border-radius: 999px;
+      padding: 8px 10px 8px 22px; box-shadow: 0 14px 36px rgba(36,22,43,0.08);
+    }
+    .sup-composer input { flex: 1; border: none; background: transparent; font-size: 14.5px; color: var(--ink); }
+    .sup-composer input:focus { outline: none; }
+    .icon-circle-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border-strong);
+      background: var(--surface-soft); color: var(--plum-deep); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-circle-btn:hover { background: #e8dfee; }
+    .icon-circle-btn.send { background: var(--plum); color: #fff; border-color: var(--plum); }
+    .icon-circle-btn.send:hover { background: var(--plum-deep); }
+
+    /* Live Voice Overlay */
+    .voice-overlay {
+      position: fixed; inset: 0; z-index: 105;
+      background: radial-gradient(circle at 50% 42%, #35203f 0%, #160e1a 78%);
+      color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    .voice-overlay.open { display: flex; }
+    #voiceOrbCanvas { display: block; margin-bottom: 18px; will-change: transform; }
+
+    @media (max-width: 960px) {
+      #authPage { grid-template-columns: 1fr; }
+      .auth-left { display: none; }
+      .hero h1 { font-size: 42px; }
+      .hero-showcase { grid-template-columns: repeat(2,1fr); }
+      .ethos-grid, .store-grid { grid-template-columns: 1fr; }
+      .filter-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SOLID SPLIT-SCREEN LOGIN / SIGN UP PAGE -->
+  <section id="authPage">
+    <div class="auth-left">
+      <div class="auth-aura a1"></div>
+      <div class="auth-aura a2"></div>
+
+      <div style="position:relative; z-index:2; display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; letter-spacing:0.05em;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#e5c8ec"/>
+        </svg>
+        <span>SHOPCORE</span>
+      </div>
+
+      <div style="position:relative; z-index:2;">
+        <div class="mono" style="font-size:11px; letter-spacing:0.14em; color:#d8badf; margin-bottom:14px;">CURATED HARDWARE &amp; LIVING</div>
+        <h1 style="font-size:46px; line-height:1.1; margin:0 0 18px; font-weight:700; letter-spacing:-0.03em;">
+          Thoughtful objects.<br/>Built for daily renewal.
+        </h1>
+        <p style="font-size:15px; color:#d7cbd9; max-width:460px; margin:0;">
+          ShopCore brings together precision electronics, acoustic audio, kitchen engineering, and minimalist essentials—backed by instant member support and transparent warranties.
+        </p>
+
+        <div class="auth-showcase-grid">
+          <div class="auth-float-card">
+            <div class="mono" style="font-size:10px; color:#d8badf;">AUDIO</div>
+            <div style="font-weight:600; margin-top:6px;">SonicPro ANC</div>
+            <div style="font-size:12px; color:#cbbecf; margin-top:4px;">50hr acoustic clarity</div>
+          </div>
+          <div class="auth-float-card">
+            <div class="mono" style="font-size:10px; color:#d8badf;">COMPUTING</div>
+            <div style="font-weight:600; margin-top:6px;">ApexBook 14</div>
+            <div style="font-size:12px; color:#cbbecf; margin-top:4px;">Featherweight 2.8K</div>
+          </div>
+          <div class="auth-float-card">
+            <div class="mono" style="font-size:10px; color:#d8badf;">HOME</div>
+            <div style="font-weight:600; margin-top:6px;">PureBreeze H13</div>
+            <div style="font-size:12px; color:#cbbecf; margin-top:4px;">22dB whisper clean</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position:relative; z-index:2; display:flex; gap:28px; font-size:12.5px; color:#cbbecf;">
+        <span>✦ 80+ Curated Goods</span>
+        <span>✦ 45-Day Prime Returns</span>
+        <span>✦ 24/7 Member Concierge</span>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="auth-box">
+        <div class="mono" style="font-size:11px; color:var(--plum-mid); letter-spacing:0.1em;">MEMBER ACCESS</div>
+        <h2 style="margin:6px 0 0; font-size:26px; letter-spacing:-0.02em;">Welcome to ShopCore</h2>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">Sign In</button>
+          <button type="button" class="auth-tab" id="authTabSignup" onclick="switchAuthTab('signup')">Create Account</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" style="display:grid; gap:15px;">
+          <div>
+            <label class="field-lbl">Email Address</label>
+            <input id="loginEmail" class="input" type="email" required placeholder="name@example.com" />
+          </div>
+          <div>
+            <label class="field-lbl">Password</label>
+            <input id="loginPassword" class="input" type="password" required placeholder="Enter your password" />
+          </div>
+          <div id="loginError" class="mono" style="font-size:12px; color:#9f2d45;"></div>
+          <button type="submit" class="btn" style="width:100%;">Sign In →</button>
+        </form>
+
+        <form id="signupForm" onsubmit="handleSignup(event)" style="display:none; gap:14px;">
+          <div>
+            <label class="field-lbl">Full Name</label>
+            <input id="signupName" class="input" required placeholder="Your full name" />
+          </div>
+          <div>
+            <label class="field-lbl">Email Address</label>
+            <input id="signupEmail" class="input" type="email" required placeholder="name@example.com" />
+          </div>
+          <div>
+            <label class="field-lbl">Password</label>
+            <input id="signupPassword" class="input" type="password" required minlength="4" placeholder="Create a password" />
+          </div>
+          <div>
+            <label class="field-lbl">Membership Tier</label>
+            <select id="signupTier" class="input">
+              <option value="Standard">Standard — Free ground shipping $50+</option>
+              <option value="Prime">Prime ($79/yr) — Free 2-day express &amp; 45-day returns</option>
+            </select>
+          </div>
+          <div id="signupError" class="mono" style="font-size:12px; color:#9f2d45;"></div>
+          <button type="submit" class="btn" style="width:100%;">Create ShopCore Account →</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CUSTOMER STOREFRONT -->
+  <div id="storeApp" class="hidden">
+    <header>
+      <div class="nav-inner">
+        <a href="/" class="brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#3b2344"/>
+          </svg>
+          <span>SHOPCORE</span>
+        </a>
+
+        <nav class="nav-links">
+          <a href="#ethos">Overview</a>
+          <a href="#catalog">Collection</a>
+          <a onclick="openOrdersModal()">Orders</a>
+        </nav>
+
+        <div class="nav-right">
+          <button class="btn-ghost btn btn-sm" onclick="openCartDrawer()">Bag (<span id="cartCount" class="mono">0</span>)</button>
+          <button class="btn btn-sm" id="profileTrigger" onclick="toggleProfileMenu()">My Profile ▾</button>
+
+          <div class="profile-menu" id="profileMenu">
+            <div class="pm-head">
+              <div style="font-weight:600; font-size:14px;" id="pmName">Member</div>
+              <div class="mono" style="font-size:11px; color:var(--ink-muted);" id="pmEmail"></div>
+              <span class="sku-pill" style="display:inline-block; margin-top:6px;" id="pmTier">Standard</span>
+            </div>
+            <button class="pm-item" onclick="toggleProfileMenu(); openOrdersModal();"><span>My Orders</span><span>→</span></button>
+            <button class="pm-item" onclick="toggleProfileMenu(); openSupportView();"><span>Customer Support</span><span>→</span></button>
+            <div style="height:1px; background:var(--border); margin:6px 0;"></div>
+            <button class="pm-item danger" onclick="logoutUser()"><span>Sign Out</span><span>↪</span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-eyebrow">SHOPCORE COLLECTION · 2026 EDITION</div>
+      <h1>Imagine <span>renewal</span></h1>
+      <p>Precision hardware, acoustic instruments, and thoughtful everyday objects—curated under one roof with effortless care and transparent warranties.</p>
+      <div style="display:flex; justify-content:center; gap:12px;">
+        <a href="#catalog" class="btn" style="text-decoration:none;">Explore Collection ↓</a>
+        <a href="#ethos" class="btn-ghost btn" style="text-decoration:none;">Our Craft</a>
+      </div>
+      <div class="hero-showcase" id="heroShowcase"></div>
+      <div class="mono" style="font-size:11.5px; color:var(--ink-muted); margin-top:26px;">Scroll to explore all 80 products ↓</div>
+    </section>
+
+    <div class="marquee-wrap">
+      <div class="marquee-track">
+        <span>✦ ELECTRONICS</span><span>✦ AUDIO &amp; WEARABLES</span><span>✦ COMPUTING &amp; PERIPHERALS</span>
+        <span>✦ HOME &amp; KITCHEN</span><span>✦ FASHION &amp; APPAREL</span><span>✦ FITNESS &amp; SPORTS</span>
+        <span>✦ BOOKS &amp; STATIONERY</span><span>✦ SMART HOME &amp; LIGHTING</span>
+        <span>✦ ELECTRONICS</span><span>✦ AUDIO &amp; WEARABLES</span><span>✦ COMPUTING &amp; PERIPHERALS</span><span>✦ HOME &amp; KITCHEN</span>
+      </div>
+    </div>
+
+    <section class="ethos-section reveal" id="ethos">
+      <div class="mono" style="font-size:11px; color:var(--plum-mid); letter-spacing:0.1em;">THE SHOPCORE STANDARD</div>
+      <h2 style="font-size:38px; letter-spacing:-0.03em; margin:8px 0 0; max-width:640px;">Designed for longevity, delivered with zero friction.</h2>
+      <div class="ethos-grid">
+        <div class="ethos-card">
+          <div class="sku-pill">01 · CURATION</div>
+          <h3 style="margin:16px 0 8px; font-size:20px;">80 Vetted Essentials</h3>
+          <p style="font-size:14px; color:var(--ink-muted); margin:0;">Every product carries verified specifications, real-time inventory visibility, and a dedicated SKU for instant support lookup.</p>
+        </div>
+        <div class="ethos-card">
+          <div class="sku-pill">02 · PROTECTION</div>
+          <h3 style="margin:16px 0 8px; font-size:20px;">Up to 2-Year Warranty</h3>
+          <p style="font-size:14px; color:var(--ink-muted); margin:0;">Standard members receive 30-day returns and 1-year factory coverage. Prime members unlock 45-day free returns and 2-year hardware protection.</p>
+        </div>
+        <div class="ethos-card">
+          <div class="sku-pill">03 · CONCIERGE</div>
+          <h3 style="margin:16px 0 8px; font-size:20px;">Instant Resolution</h3>
+          <p style="font-size:14px; color:var(--ink-muted); margin:0;">Reach ShopCore Support anytime from My Profile via text or voice—or email our support inbox directly for automated case resolution.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section reveal" id="catalog">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+        <div>
+          <div class="mono" style="font-size:11px; color:var(--plum-mid); letter-spacing:0.1em;">COMPLETE CATALOG</div>
+          <h2 style="font-size:36px; letter-spacing:-0.03em; margin:6px 0 0;">Shop the Collection</h2>
+        </div>
+        <span class="mono" style="font-size:12.5px; color:var(--ink-muted);" id="catalogCount">Loading catalog...</span>
+      </div>
+
+      <div class="store-grid">
+        <aside class="filter-panel">
+          <div class="filter-group">
+            <div class="filter-title">Departments</div>
+            <div id="categoryList"></div>
+          </div>
+          <div class="filter-group">
+            <div class="filter-title">Brand</div>
+            <select id="brandFilter" class="input" onchange="loadProducts()"><option value="All">All Brands</option></select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-title">Max Price: $<span id="priceVal">1000</span></div>
+            <input type="range" id="maxPriceFilter" min="20" max="1000" step="10" value="1000" style="width:100%; accent-color:#3b2344;" oninput="document.getElementById('priceVal').textContent=this.value; loadProducts();" />
+          </div>
+          <div class="filter-group">
+            <div class="filter-title">Customer Rating</div>
+            <select id="ratingFilter" class="input" onchange="loadProducts()">
+              <option value="0">Any Rating</option>
+              <option value="4.5">4.5 ★ &amp; above</option>
+              <option value="4.7">4.7 ★ &amp; above</option>
+              <option value="4.8">4.8 ★ &amp; above</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label style="display:flex; align-items:center; gap:9px; font-size:13.5px; cursor:pointer;">
+              <input type="checkbox" id="inStockFilter" onchange="loadProducts()" style="accent-color:#3b2344;" />
+              <span>In Stock Only</span>
+            </label>
+          </div>
+          <button class="btn-ghost btn btn-sm" style="width:100%;" onclick="resetFilters()">Reset Filters</button>
+        </aside>
+
+        <div>
+          <div class="catalog-toolbar">
+            <input id="searchInput" class="input" style="flex:1; min-width:240px;" placeholder="Search by name, brand, or Product ID (e.g. PRD-022)..." oninput="loadProducts()" />
+            <select id="sortSelect" class="input" style="width:auto;" onchange="loadProducts()">
+              <option value="featured">Sort: Featured</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating_desc">Highest Rated</option>
+            </select>
+          </div>
+          <div class="product-grid" id="productGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-inner">
+        <div>
+          <strong style="font-size:18px; letter-spacing:0.06em;">SHOPCORE</strong>
+          <p style="font-size:13.5px; color:#bfb2c5; max-width:340px; margin-top:10px;">
+            Precision retail and autonomous customer care. Crafted for reliability across electronics, home, and daily essentials.
+          </p>
+        </div>
+        <div style="font-size:13px; color:#bfb2c5;">
+          <div style="font-weight:600; color:#fff; margin-bottom:8px;">Member Care</div>
+          <div>Need help? Open <strong>My Profile → Customer Support</strong></div>
+          <div style="margin-top:4px;">Direct email assistance available 24/7 via our support inbox.</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="backdrop" id="backdrop" onclick="closeModals()"></div>
+
+  <!-- Shopping Bag Drawer -->
+  <aside class="drawer" id="cartDrawer">
+    <div style="padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:16px;">Your Shopping Bag</strong>
+      <button class="btn-ghost btn btn-sm" onclick="closeModals()">Close</button>
+    </div>
+    <div style="flex:1; overflow-y:auto; padding:20px 24px;" id="cartItems"></div>
+    <div style="padding:20px 24px; border-top:1px solid var(--border); background:var(--bg-warm);">
+      <div style="display:flex; justify-content:space-between; font-weight:700; font-size:16px; margin-bottom:14px;">
+        <span>Total</span><span class="mono" id="cartTotal">$0.00</span>
+      </div>
+      <button class="btn" style="width:100%;" onclick="checkoutCart()">Complete Order</button>
+      <div id="checkoutMsg" class="mono" style="font-size:12px; color:var(--plum-mid); margin-top:10px;"></div>
+    </div>
+  </aside>
+
+  <!-- My Orders Modal -->
+  <div class="modal" id="ordersModal">
+    <div style="padding:20px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <strong style="font-size:17px;">My Orders</strong>
+        <div class="mono" style="font-size:11.5px; color:var(--ink-muted);" id="ordersSub"></div>
+      </div>
+      <button class="btn-ghost btn btn-sm" onclick="closeModals()">Close</button>
+    </div>
+    <div style="padding:22px 24px; overflow-y:auto;" id="myOrdersList"></div>
+  </div>
+
+  <!-- 3. FULL-SCREEN CUSTOMER SUPPORT INTERFACE -->
+  <section id="supportView">
+    <div class="sup-header">
+      <button class="btn-ghost btn btn-sm" onclick="closeSupportView()">← Back to Store</button>
+      <div style="display:flex; align-items:center; gap:9px; font-weight:600;">
+        <span style="width:8px; height:8px; border-radius:50%; background:#2e9e5b;"></span>
+        <span>ShopCore Support</span>
+      </div>
+      <span class="mono" style="font-size:12px; color:var(--ink-muted);" id="supUserEmail"></span>
+    </div>
+
+    <div class="sup-feed" id="supportFeed">
+      <div class="sup-thread" id="supportThread">
+        <div class="msg-row agent">
+          <div class="msg-bubble">Welcome to ShopCore Support. I'm your personal support specialist—ask me about any product ID, track or cancel your orders, or tap the microphone icon to speak with me live.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sup-composer-wrap">
+      <form class="sup-composer" onsubmit="sendSupportMessage(event)">
+        <input id="supportInput" placeholder="Message ShopCore Support..." autocomplete="off" required />
+        <button type="button" class="icon-circle-btn" onclick="startVoiceCall()" title="Start Voice Conversation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <button type="submit" class="icon-circle-btn send" id="sendMsgBtn" title="Send Message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Live Voice Call Overlay (Audio-Reactive Shaking Halftone Orb) -->
+  <div class="voice-overlay" id="voiceOverlay">
+    <div class="mono" style="font-size:11.5px; letter-spacing:0.14em; color:#d8badf; margin-bottom:10px;" id="voiceTimer">00:00 · CONNECTING</div>
+    <canvas id="voiceOrbCanvas" width="240" height="200"></canvas>
+    <h2 style="margin:6px 0 8px; font-size:28px; font-weight:600;" id="voiceHeadline">Listening to you...</h2>
+    <p style="font-size:14px; color:#cbbecf; max-width:460px; margin:0 0 28px;" id="voiceCaption">Speak naturally—I will respond as soon as you pause.</p>
+    <div style="display:flex; gap:12px;">
+      <button type="button" class="btn-ghost btn" onclick="interruptAgent()">Interrupt</button>
+      <button type="button" class="btn" style="background:#9f2d45; border-color:#9f2d45;" onclick="endVoiceCall()">End Voice Call</button>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      "All", "Electronics", "Audio & Wearables", "Computing & Peripherals",
+      "Home & Kitchen", "Fashion & Apparel", "Fitness & Sports",
+      "Books & Stationery", "Smart Home & Lighting"
+    ];
+    let activeCategory = "All";
+    let allProductsCache = [];
+    let currentUser = null;
+    let cart = [];
+    let sessionId = "sess-" + Math.random().toString(36).slice(2, 9);
+
+    // --- 1. AUTHENTICATION ---
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("authTabLogin").classList.toggle("active", isLogin);
+      document.getElementById("authTabSignup").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").style.display = isLogin ? "grid" : "none";
+      document.getElementById("signupForm").style.display = isLogin ? "none" : "grid";
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("signupError").textContent = "";
+    }
+
+    function enterStorefront(user) {
+      currentUser = user;
+      localStorage.setItem("shopcore_user", JSON.stringify(user));
+      sessionId = "sess-" + Math.random().toString(36).slice(2, 9);
+      document.getElementById("authPage").classList.add("hidden");
+      document.getElementById("storeApp").classList.remove("hidden");
+      document.getElementById("profileTrigger").textContent = `${user.name.split(" ")[0]} ▾`;
+      document.getElementById("pmName").textContent = user.name;
+      document.getElementById("pmEmail").textContent = user.email;
+      document.getElementById("pmTier").textContent = `${user.tier} Member`;
+      document.getElementById("supUserEmail").textContent = user.email;
+      initScrollReveals();
+      loadProducts();
+    }
+
+    function logoutUser() {
+      if (callActive) endVoiceCall();
+      closeSupportView();
+      closeModals();
+      document.getElementById("profileMenu").classList.remove("open");
+      currentUser = null;
+      cart = [];
+      renderCart();
+      localStorage.removeItem("shopcore_user");
+      document.getElementById("storeApp").classList.add("hidden");
+      document.getElementById("authPage").classList.remove("hidden");
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const err = document.getElementById("loginError");
+      err.textContent = "";
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("loginEmail").value,
+          password: document.getElementById("loginPassword").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { err.textContent = data.detail || "Invalid email or password."; return; }
+      enterStorefront(data);
+    }
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      const err = document.getElementById("signupError");
+      err.textContent = "";
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("signupName").value,
+          email: document.getElementById("signupEmail").value,
+          password: document.getElementById("signupPassword").value,
+          tier: document.getElementById("signupTier").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { err.textContent = data.detail || "Could not create account."; return; }
+      enterStorefront(data);
+    }
+
+    function restoreSession() {
+      const saved = localStorage.getItem("shopcore_user");
+      if (saved) {
+        try { enterStorefront(JSON.parse(saved)); }
+        catch { localStorage.removeItem("shopcore_user"); }
+      }
+    }
+
+    // --- 2. SCROLL REVEALS & PROFILE MENU ---
+    function initScrollReveals() {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) en.target.classList.add("visible"); });
+      }, { threshold: 0.1 });
+      document.querySelectorAll(".reveal").forEach(el => obs.observe(el));
+    }
+
+    function toggleProfileMenu() {
+      document.getElementById("profileMenu").classList.toggle("open");
+    }
+    document.addEventListener("click", e => {
+      const menu = document.getElementById("profileMenu");
+      const btn = document.getElementById("profileTrigger");
+      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.remove("open");
+    });
+
+    // --- 3. CATALOG, FILTERS, CART & ORDERS ---
+    function initCategorySidebar() {
+      document.getElementById("categoryList").innerHTML = CATEGORIES.map(c =>
+        `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`
+      ).join("");
+    }
+    function selectCategory(cat) { activeCategory = cat; initCategorySidebar(); loadProducts(); }
+    function resetFilters() {
+      activeCategory = "All";
+      document.getElementById("brandFilter").value = "All";
+      document.getElementById("maxPriceFilter").value = 1000;
+      document.getElementById("priceVal").textContent = "1000";
+      document.getElementById("ratingFilter").value = "0";
+      document.getElementById("inStockFilter").checked = false;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("sortSelect").value = "featured";
+      initCategorySidebar();
+      loadProducts();
+    }
+
+    async function loadProducts() {
+      const params = new URLSearchParams({
+        category: activeCategory,
+        brand: document.getElementById("brandFilter").value,
+        max_price: document.getElementById("maxPriceFilter").value,
+        min_rating: document.getElementById("ratingFilter").value,
+        in_stock: document.getElementById("inStockFilter").checked,
+        q: document.getElementById("searchInput").value,
+        sort: document.getElementById("sortSelect").value,
+      });
+      const res = await fetch(`/api/products?${params.toString()}`);
+      const items = await res.json();
+
+      if (allProductsCache.length === 0 && items.length > 0) {
+        allProductsCache = items;
+        const brands = [...new Set(items.map(p => p.brand))].sort();
+        document.getElementById("brandFilter").innerHTML =
+          '<option value="All">All Brands</option>' + brands.map(b => `<option value="${b}">${b}</option>`).join("");
+
+        // Populate 5 floating hero showcase cards
+        const picks = [items[0], items[10], items[20], items[30], items[70]].filter(Boolean);
+        document.getElementById("heroShowcase").innerHTML = picks.map((p, idx) => `
+          <div class="showcase-pill-card" onclick="document.getElementById('searchInput').value='${p.product_id}'; loadProducts(); document.getElementById('catalog').scrollIntoView();">
+            <div class="mono" style="font-size:10.5px; opacity:0.75;">${p.product_id} · ${p.brand}</div>
+            <div style="font-weight:700; font-size:15px; margin:8px 0 4px;">${p.name}</div>
+            <div class="mono" style="font-size:13px; ${idx === 2 ? 'color:#e5c8ec;' : 'color:var(--plum-mid);'}">$${p.price.toFixed(2)}</div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("catalogCount").textContent = `Showing ${items.length} products`;
+      const grid = document.getElementById("productGrid");
+      if (!items.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px solid var(--border); border-radius:16px; color:var(--ink-muted);">No products match your current filters.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(p => `
+        <article class="p-card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span class="sku-pill">${p.product_id}</span>
+              <span class="mono" style="font-size:11px; color:var(--ink-muted);">${p.brand} · ${p.rating} ★</span>
+            </div>
+            <h3 style="margin:0 0 6px; font-size:16px; font-weight:600;">${p.name}</h3>
+            <p style="margin:0; font-size:13px; color:var(--ink-muted);">${p.description}</p>
+            <div class="p-specs">${p.specs}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
+            <div>
+              <div class="mono" style="font-size:17px; font-weight:700; color:var(--plum-deep);">$${p.price.toFixed(2)}</div>
+              <div class="mono" style="font-size:10.5px; color:var(--ink-muted);">${p.stock} in stock</div>
+            </div>
+            <button class="btn btn-sm" onclick="addToCart('${p.product_id}', '${p.name.replace(/'/g, "\\'")}', ${p.price})">Add to Bag</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function addToCart(product_id, name, price) {
+      const ex = cart.find(i => i.product_id === product_id);
+      if (ex) ex.quantity += 1; else cart.push({ product_id, name, price, quantity: 1 });
+      renderCart();
+    }
+    function renderCart() {
+      const count = cart.reduce((s, i) => s + i.quantity, 0);
+      const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartTotal").textContent = `$${total.toFixed(2)}`;
+      const box = document.getElementById("cartItems");
+      if (!cart.length) { box.innerHTML = `<div style="padding:28px; text-align:center; color:var(--ink-muted);">Your bag is currently empty.</div>`; return; }
+      box.innerHTML = cart.map((i, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-size:13.5px; font-weight:600;">${i.name}</div>
+            <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">${i.product_id} · $${i.price.toFixed(2)} × ${i.quantity}</div>
+          </div>
+          <button class="btn-ghost btn btn-sm" onclick="cart.splice(${idx},1); renderCart();">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    async function checkoutCart() {
+      if (!currentUser || !cart.length) return;
+      const msg = document.getElementById("checkoutMsg");
+      const res = await fetch("/api/orders/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_email: currentUser.email, items: cart.map(i => ({ product_id: i.product_id, quantity: i.quantity })) }),
+      });
+      const data = await res.json();
+      if (!res.ok) { msg.textContent = data.detail || "Checkout failed."; return; }
+      cart = []; renderCart();
+      msg.textContent = `Order confirmed: ${data.order_ids.join(", ")}`;
+      loadProducts();
+    }
+
+    async function loadMyOrders() {
+      if (!currentUser) return;
+      document.getElementById("ordersSub").textContent = `${currentUser.name} · ${currentUser.email}`;
+      const res = await fetch(`/api/orders?user_email=${encodeURIComponent(currentUser.email)}`);
+      const orders = await res.json();
+      const box = document.getElementById("myOrdersList");
+      if (!orders.length) { box.innerHTML = `<div style="color:var(--ink-muted);">You haven't placed any orders yet.</div>`; return; }
+      box.innerHTML = orders.map(o => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:14px; border:1px solid var(--border); border-radius:14px; margin-bottom:10px; background:var(--bg-warm);">
+          <div>
+            <div style="font-weight:600;">${o.product_name} <span class="sku-pill">${o.product_id}</span></div>
+            <div class="mono" style="font-size:11.5px; color:var(--ink-muted); margin-top:4px;">${o.order_id} · Qty ${o.quantity} · $${o.total_amount.toFixed(2)}</div>
+          </div>
+          <span class="sku-pill">${o.status}</span>
+        </div>
+      `).join("");
+    }
+
+    function openCartDrawer() { closeModals(); renderCart(); document.getElementById("backdrop").classList.add("open"); document.getElementById("cartDrawer").classList.add("open"); }
+    function openOrdersModal() { closeModals(); loadMyOrders(); document.getElementById("backdrop").classList.add("open"); document.getElementById("ordersModal").classList.add("open"); }
+    function closeModals() {
+      document.getElementById("backdrop").classList.remove("open");
+      document.getElementById("cartDrawer").classList.remove("open");
+      document.getElementById("ordersModal").classList.remove("open");
+    }
+
+    // --- 4. FULL-SCREEN CUSTOMER SUPPORT (CHAT + LIVE VOICE) ---
+    function openSupportView() {
+      closeModals();
+      document.getElementById("supportView").classList.add("open");
+      document.getElementById("supportInput").focus();
+    }
+    function closeSupportView() {
+      if (callActive) endVoiceCall();
+      document.getElementById("supportView").classList.remove("open");
+    }
+
+    function appendChatMessage(role, text) {
+      const thread = document.getElementById("supportThread");
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+      row.innerHTML = `<div class="msg-bubble"></div>`;
+      row.querySelector(".msg-bubble").textContent = text;
+      thread.appendChild(row);
+      const feed = document.getElementById("supportFeed");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function sendSupportMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("supportInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatMessage("user", text);
+      input.value = "";
+      const btn = document.getElementById("sendMsgBtn");
+      btn.disabled = true;
+
+      const skuMatch = text.match(/\bPRD-\d{3}\b/i);
+      try {
+        const res = await fetch("/api/support/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: text,
+            session_id: sessionId,
+            channel: "chat",
+            user_email: currentUser ? currentUser.email : null,
+            product_id: skuMatch ? skuMatch[0].toUpperCase() : null,
+          }),
+        });
+        const data = await res.json();
+        appendChatMessage("agent", data.reply || "I'm sorry, I couldn't process that request.");
+      } catch {
+        appendChatMessage("agent", "Unable to reach ShopCore Support right now. Please try again.");
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // --- 5. AUDIO-REACTIVE HALFTONE ORB & LIVE VOICEBOT ---
+    const orbCanvas = document.getElementById("voiceOrbCanvas");
+    const orbCtx = orbCanvas.getContext("2d");
+    let orbAmplitude = 0, orbMode = "idle", orbPhase = 0;
+
+    function renderVoiceOrb() {
+      const w = orbCanvas.width, h = orbCanvas.height, cx = w / 2, cy = h / 2;
+      orbPhase += orbMode === "thinking" ? 0.09 : 0.03;
+
+      if (orbAmplitude > 0.04) {
+        const shake = orbAmplitude * 8;
+        const dx = (Math.random() - 0.5) * 2 * shake;
+        const dy = (Math.random() - 0.5) * 2 * shake;
+        orbCanvas.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 + orbAmplitude * 0.1).toFixed(3)})`;
+      } else {
+        orbCanvas.style.transform = "translate(0px, 0px) scale(1)";
+      }
+
+      orbCtx.clearRect(0, 0, w, h);
+      orbCtx.save();
+      orbCtx.translate(cx, cy);
+      orbCtx.rotate(-0.22);
+      orbCtx.strokeStyle = "rgba(229, 200, 236, 0.28)";
+      orbCtx.lineWidth = 1.2;
+      orbCtx.beginPath();
+      orbCtx.ellipse(0, 0, 96 + orbAmplitude * 12, 24 + orbAmplitude * 5, 0, 0, Math.PI * 2);
+      orbCtx.stroke();
+      orbCtx.fillStyle = "#ffffff";
+      orbCtx.beginPath();
+      orbCtx.arc(Math.cos(orbPhase) * (96 + orbAmplitude * 12), Math.sin(orbPhase) * (24 + orbAmplitude * 5), 3.2 + orbAmplitude * 1.5, 0, Math.PI * 2);
+      orbCtx.fill();
+      orbCtx.restore();
+
+      const baseR = 62 + orbAmplitude * 12;
+      for (let y = -76; y <= 76; y += 6) {
+        for (let x = -76; x <= 76; x += 6) {
+          const d = Math.sqrt(x * x + y * y);
+          if (d <= baseR) {
+            const light = Math.max(0.14, 0.75 - (x / baseR) * 0.42 - (y / baseR) * 0.42);
+            const ripple = Math.sin(d * 0.22 - orbPhase * 2.6) * orbAmplitude * 1.8;
+            orbCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, light + orbAmplitude * 0.35)})`;
+            orbCtx.beginPath();
+            orbCtx.arc(cx + x, cy + y, Math.max(0.7, light * 2.6 + ripple), 0, Math.PI * 2);
+            orbCtx.fill();
+          }
+        }
+      }
+      requestAnimationFrame(renderVoiceOrb);
+    }
+    renderVoiceOrb();
+
+    let callActive = false, micStream = null, audioCtx = null, micAnalyser = null;
+    let mediaRecorder = null, audioChunks = [], currentAgentAudio = null, vadFrameId = null, timerId = null, secondsElapsed = 0;
+
+    async function startVoiceCall() {
+      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { alert("Microphone permission is required for live voice support."); return; }
+
+      callActive = true; secondsElapsed = 0;
+      document.getElementById("voiceOverlay").classList.add("open");
+      timerId = setInterval(() => {
+        secondsElapsed++;
+        const mm = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
+        const ss = String(secondsElapsed % 60).padStart(2, "0");
+        document.getElementById("voiceTimer").textContent = `${mm}:${ss} · ${orbMode.toUpperCase()}`;
+      }, 1000);
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(micStream);
+      micAnalyser = audioCtx.createAnalyser();
+      micAnalyser.fftSize = 256;
+      src.connect(micAnalyser);
+      listenUserTurn();
+    }
+
+    function listenUserTurn() {
+      if (!callActive || !micStream) return;
+      orbMode = "listening";
+      document.getElementById("voiceHeadline").textContent = "Listening to you...";
+      document.getElementById("voiceCaption").textContent = "Speak naturally—I will respond as soon as you pause.";
+
+      audioChunks = [];
+      mediaRecorder = new MediaRecorder(micStream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = processUserTurn;
+      mediaRecorder.start();
+
+      const freq = new Uint8Array(micAnalyser.frequencyBinCount);
+      let spoke = false, silenceStart = null;
+      function trackMic() {
+        if (!callActive || !mediaRecorder || mediaRecorder.state !== "recording") return;
+        micAnalyser.getByteFrequencyData(freq);
+        const avg = freq.reduce((a, b) => a + b, 0) / freq.length;
+        orbAmplitude = Math.min(1, avg / 52);
+        if (avg > 15) { spoke = true; silenceStart = null; }
+        else if (spoke) {
+          if (!silenceStart) silenceStart = Date.now();
+          if (Date.now() - silenceStart > 1400) { mediaRecorder.stop(); return; }
+        }
+        vadFrameId = requestAnimationFrame(trackMic);
+      }
+      trackMic();
+    }
+
+    async function processUserTurn() {
+      cancelAnimationFrame(vadFrameId);
+      orbAmplitude = 0.22;
+      if (!callActive) return;
+
+      const blob = new Blob(audioChunks, { type: "audio/webm" });
+      if (blob.size < 1500) { listenUserTurn(); return; }
+
+      orbMode = "thinking";
+      document.getElementById("voiceHeadline").textContent = "Thinking...";
+      const form = new FormData();
+      form.append("audio", blob, "turn.webm");
+      form.append("session_id", sessionId);
+      if (currentUser) form.append("user_email", currentUser.email);
+
+      try {
+        const res = await fetch("/api/support/voice-turn", { method: "POST", body: form });
+        const data = await res.json();
+        if (!callActive) return;
+        if (data.skipped) { listenUserTurn(); return; }
+
+        appendChatMessage("user", data.transcript);
+        appendChatMessage("agent", data.reply);
+
+        orbMode = "speaking";
+        document.getElementById("voiceHeadline").textContent = "ShopCore Support speaking...";
+        document.getElementById("voiceCaption").textContent = data.reply;
+
+        currentAgentAudio = new Audio("data:audio/mp3;base64," + data.audio_base64);
+        const agentSrc = audioCtx.createMediaElementSource(currentAgentAudio);
+        const agentAnalyser = audioCtx.createAnalyser();
+        agentAnalyser.fftSize = 256;
+        agentSrc.connect(agentAnalyser);
+        agentAnalyser.connect(audioCtx.destination);
+
+        const outFreq = new Uint8Array(agentAnalyser.frequencyBinCount);
+        function trackAgent() {
+          if (!currentAgentAudio || currentAgentAudio.paused) return;
+          agentAnalyser.getByteFrequencyData(outFreq);
+          const avg = outFreq.reduce((a, b) => a + b, 0) / outFreq.length;
+          orbAmplitude = Math.min(1, avg / 48);
+          requestAnimationFrame(trackAgent);
+        }
+        currentAgentAudio.onplay = trackAgent;
+        currentAgentAudio.onended = () => { currentAgentAudio = null; orbAmplitude = 0; if (callActive) listenUserTurn(); };
+        await currentAgentAudio.play();
+      } catch {
+        orbAmplitude = 0;
+        if (callActive) setTimeout(listenUserTurn, 1000);
+      }
+    }
+
+    function interruptAgent() {
+      if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
+      orbAmplitude = 0;
+      if (callActive) listenUserTurn();
+    }
+
+    function endVoiceCall() {
+      callActive = false;
+      clearInterval(timerId);
+      cancelAnimationFrame(vadFrameId);
+      if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
+      if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.onstop = null; mediaRecorder.stop(); }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      orbMode = "idle"; orbAmplitude = 0;
+      document.getElementById("voiceOverlay").classList.remove("open");
+    }
+
+    // Boot
+    initCategorySidebar();
+    renderCart();
+    restoreSession();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Secrets & Environment
+.env
+.env.*
+
+# Virtual Environments & Caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local Databases & Vector Indexes
+*.db
+*.sqlite
+*.sqlite3
+lancedb_data/
+
+# OS & Editor Artifacts
+.DS_Store
+.vscode/
