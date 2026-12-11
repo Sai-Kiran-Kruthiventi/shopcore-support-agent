@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — ShopCore</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #f6f3f8;
+      --bg-warm: #faf7f6;
+      --surface: #ffffff;
+      --surface-soft: #f1ecf4;
+      --plum-deep: #24162b;
+      --plum: #3b2344;
+      --plum-mid: #6b4372;
+      --ink: #1c1520;
+      --ink-muted: #695e72;
+      --border: #e5dde9;
+      --border-strong: #d3c6db;
+      --ok-bg: #edf7f1;
+      --ok-ink: #1d6b42;
+      --warn-bg: #fdf1f3;
+      --warn-ink: #9f2d45;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); }
+    button, input, select { font-family: inherit; }
+
+    header {
+      position: sticky; top: 0; z-index: 30; height: 72px;
+      background: rgba(250, 247, 251, 0.9); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 28px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--plum-deep); font-weight: 700; font-size: 17px; letter-spacing: 0.04em; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 18px; border-radius: 999px; border: 1px solid var(--plum);
+      background: var(--plum); color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { background: var(--plum-deep); }
+    .btn-ghost { background: #fff; color: var(--plum-deep); border: 1px solid var(--border-strong); }
+    .btn-ghost:hover { background: var(--surface-soft); }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 36px 28px 90px; }
+
+    .filter-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 18px; margin: 22px 0 24px;
+    }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .s-pill {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: #fff; color: var(--ink-muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .s-pill.active { background: var(--plum); color: #fff; border-color: var(--plum); }
+
+    .input {
+      padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border-strong);
+      font-size: 13px; min-width: 260px;
+    }
+
+    .order-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 20px;
+      overflow: hidden; margin-bottom: 18px; box-shadow: 0 10px 28px rgba(36, 22, 43, 0.04);
+    }
+    .oc-top {
+      background: var(--bg-warm); padding: 14px 22px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    }
+    .oc-meta-group { display: flex; gap: 28px; flex-wrap: wrap; }
+    .oc-lbl { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); text-transform: uppercase; }
+    .oc-val { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+    .oc-body {
+      padding: 20px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px;
+    }
+    .badge {
+      font-family: var(--font-mono); font-size: 11px; padding: 4px 11px; border-radius: 999px;
+      background: var(--surface-soft); color: var(--plum); font-weight: 600;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#3b2344"/>
+        </svg>
+        <span>SHOPCORE</span>
+      </a>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span class="mono" style="font-size:12px; color:var(--ink-muted);" id="userHeader"></span>
+        <a href="/" class="btn-ghost btn">← Back to Store</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;">
+      <div>
+        <div class="mono" style="font-size:11px; color:var(--plum-mid); letter-spacing:0.1em;">ACCOUNT HISTORY</div>
+        <h1 style="margin:6px 0 0; font-size:36px; letter-spacing:-0.03em;">Your Orders</h1>
+      </div>
+      <div class="mono" style="font-size:12.5px; color:var(--ink-muted);" id="shipAddrBox"></div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="status-pills" id="statusPills"></div>
+      <input id="orderSearch" class="input" placeholder="Search by Order ID, product name, or SKU..." oninput="renderOrders()" />
+    </div>
+
+    <div id="ordersContainer"></div>
+  </main>
+
+  <script>
+    const STATUS_FILTERS = ["All", "Processing", "Shipped", "Delivered", "Cancelled", "Refunded"];
+    let activeStatus = "All";
+    let allOrders = [];
+    let currentUser = null;
+
+    function init() {
+      const saved = localStorage.getItem("shopcore_user");
+      if (!saved) {
+        window.location.href = "/";
+        return;
+      }
+      currentUser = JSON.parse(saved);
+      document.getElementById("userHeader").textContent = `${currentUser.name} (${currentUser.tier})`;
+      if (currentUser.shipping_address) {
+        document.getElementById("shipAddrBox").textContent = `Default Delivery: ${currentUser.shipping_address}`;
+      }
+      renderStatusPills();
+      fetchOrders();
+    }
+
+    function renderStatusPills() {
+      document.getElementById("statusPills").innerHTML = STATUS_FILTERS.map(st =>
+        `<button class="s-pill ${st === activeStatus ? 'active' : ''}" onclick="activeStatus='${st}'; renderStatusPills(); renderOrders();">${st}</button>`
+      ).join("");
+    }
+
+    async function fetchOrders() {
+      const res = await fetch(`/api/orders?user_email=${encodeURIComponent(currentUser.email)}`);
+      allOrders = await res.json();
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const q = document.getElementById("orderSearch").value.trim().toLowerCase();
+      const filtered = allOrders.filter(o => {
+        if (activeStatus !== "All" && o.status !== activeStatus) return false;
+        if (q && !(
+          o.order_id.toLowerCase().includes(q) ||
+          o.product_name.toLowerCase().includes(q) ||
+          o.product_id.toLowerCase().includes(q)
+        )) return false;
+        return true;
+      });
+
+      const box = document.getElementById("ordersContainer");
+      if (!filtered.length) {
+        box.innerHTML = `<div style="background:#fff; border:1px solid var(--border); border-radius:20px; padding:44px; text-align:center; color:var(--ink-muted);">No orders found matching this filter.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(o => {
+        const dt = new Date(o.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+        const stClass = (o.status === "Delivered" || o.status === "Refunded") ? "badge-ok" :
+                        (o.status === "Cancelled") ? "badge-warn" : "";
+        return `
+          <article class="order-card">
+            <div class="oc-top">
+              <div class="oc-meta-group">
+                <div>
+                  <div class="oc-lbl">Order Placed</div>
+                  <div class="oc-val">${dt}</div>
+                </div>
+                <div>
+                  <div class="oc-lbl">Total</div>
+                  <div class="oc-val mono">$${o.total_amount.toFixed(2)}</div>
+                </div>
+                <div>
+                  <div class="oc-lbl">Quantity</div>
+                  <div class="oc-val mono">${o.quantity}</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="oc-lbl">Order #</div>
+                <div class="oc-val mono">${o.order_id}</div>
+              </div>
+            </div>
+
+            <div class="oc-body">
+              <div style="max-width:640px;">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                  <span class="badge ${stClass}">${o.status}</span>
+                  <span class="badge">${o.product_id}</span>
+                  <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${o.brand} · ${o.category}</span>
+                </div>
+                <h3 style="margin:0 0 6px; font-size:18px;">${o.product_name}</h3>
+                <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">${o.specs}</div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:8px; min-width:190px;">
+                <a href="/?support=1&order=${encodeURIComponent(o.order_id)}" class="btn">Get Order Support</a>
+                <a href="/" class="btn-ghost btn">Buy Again</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    init();
+  </script>
+</body>
+</html>

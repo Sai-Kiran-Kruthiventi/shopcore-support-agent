@@ -1,20 +1,9 @@
-# Secrets & Environment
-.env
-.env.*
-
-# Virtual Environments & Caches
 .venv/
-venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-
-# Local Databases & Vector Indexes
-*.db
-*.sqlite
-*.sqlite3
+.env
+store.db
+store.db-shm
+store.db-wal
 lancedb_data/
-
-# OS & Editor Artifacts
 .DS_Store
-.vscode/

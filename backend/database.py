@@ -1,7 +1,7 @@
 import hashlib
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, Column, String, Float, Integer, Text, DateTime, ForeignKey
+from sqlalchemy import create_engine, Column, String, Float, Integer, Text, DateTime, Boolean, ForeignKey
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 DB_URL = "sqlite:///./store.db"
@@ -30,8 +30,18 @@ class User(Base):
     email = Column(String, primary_key=True, index=True)
     name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
-    tier = Column(String, default="Standard")  # Standard or Prime
+    tier = Column(String, default="Standard")
+    shipping_address = Column(String, default="742 Evergreen Terrace, Suite 200")
     created_at = Column(DateTime, default=utc_now)
+
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    token = Column(String, primary_key=True, index=True)
+    user_email = Column(String, ForeignKey("users.email"), nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=False)
+    used = Column(Boolean, default=False)
 
 
 class Product(Base):
@@ -65,7 +75,9 @@ class Ticket(Base):
 
     ticket_id = Column(String, primary_key=True, default=lambda: gen_id("TKT"))
     user_email = Column(String, ForeignKey("users.email"), nullable=True, index=True)
+    order_id = Column(String, nullable=True)
     product_id = Column(String, nullable=True)
+    refund_amount = Column(Float, nullable=True)
     channel = Column(String, default="chat")
     priority = Column(String, default="High")
     category = Column(String, nullable=False)
@@ -81,6 +93,7 @@ class AgentTrace(Base):
     trace_id = Column(String, primary_key=True, default=lambda: gen_id("TRC"))
     session_id = Column(String, index=True)
     channel = Column(String, default="chat")
+    sender_type = Column(String, default="agent")
     user_email = Column(String, nullable=True)
     query = Column(Text, nullable=False)
     reply = Column(Text, nullable=False)

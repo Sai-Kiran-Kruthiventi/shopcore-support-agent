@@ -1,11 +1,19 @@
 import inspect
+from sqlalchemy import or_
 from backend.database import SessionLocal, User, Product, Order, Ticket
 
 ENABLED_TOOLS: dict[str, bool] = {
     "get_product_by_id": True,
+    "search_catalog": True,
+    "check_membership_benefits": True,
     "get_user_by_email": True,
     "get_user_orders": True,
+    "track_order": True,
     "cancel_order": True,
+    "cancel_all_orders": True,
+    "request_refund": True,
+    "request_replacement": True,
+    "update_shipping_address": True,
     "create_escalation_ticket": True,
 }
 
@@ -18,8 +26,27 @@ TOOL_METADATA: dict[str, dict] = {
         "classes_used": ["SessionLocal", "Product"],
         "methods_performed": [
             "Normalizes SKU string to uppercase",
-            "Executes SQLAlchemy primary-key lookup on products table",
+            "Queries products table by primary key product_id",
             "Returns price, stock count, rating, description, and hardware specs",
+        ],
+    },
+    "search_catalog": {
+        "category": "Catalog Operations",
+        "tier": "Tier 0",
+        "classes_used": ["SessionLocal", "Product"],
+        "methods_performed": [
+            "Performs case-insensitive ILIKE search across product name, brand, category, and description",
+            "Filters optional max_price budget constraints",
+            "Returns up to 8 top-rated matching products with SKUs and stock",
+        ],
+    },
+    "check_membership_benefits": {
+        "category": "Identity & Account",
+        "tier": "Tier 0",
+        "classes_used": ["SessionLocal", "User"],
+        "methods_performed": [
+            "Looks up customer membership tier (Standard or Prime)",
+            "Returns exact return window, shipping speed, and warranty coverage rules",
         ],
     },
     "get_user_by_email": {
@@ -29,7 +56,7 @@ TOOL_METADATA: dict[str, dict] = {
         "methods_performed": [
             "Normalizes email address to lowercase",
             "Queries users table for verified customer profile",
-            "Returns registered name and membership tier (Standard / Prime)",
+            "Returns registered name, membership tier, and shipping address",
         ],
     },
     "get_user_orders": {
@@ -42,15 +69,61 @@ TOOL_METADATA: dict[str, dict] = {
             "Sorts order history newest-first with quantities, totals, and statuses",
         ],
     },
+    "track_order": {
+        "category": "Order Management",
+        "tier": "Tier 1",
+        "classes_used": ["SessionLocal", "Order", "Product"],
+        "methods_performed": [
+            "Looks up specific order_id owned by user_email",
+            "Maps order status to clear delivery timeline guidance",
+        ],
+    },
     "cancel_order": {
         "category": "Order Management",
         "tier": "Tier 1",
-        "classes_used": ["SessionLocal", "Order"],
+        "classes_used": ["SessionLocal", "Order", "Ticket"],
         "methods_performed": [
             "Validates order ownership against user_email",
             "Enforces 'Processing' status gate before cancellation",
-            "Enforces $250.00 autonomous refund threshold (flags escalation above limit)",
-            "Updates order status to 'Cancelled' and commits transaction",
+            "Auto-cancels orders <= $250.00 or raises a manager review ticket above $250.00",
+        ],
+    },
+    "cancel_all_orders": {
+        "category": "Order Management",
+        "tier": "Tier 1",
+        "classes_used": ["SessionLocal", "Order", "Ticket"],
+        "methods_performed": [
+            "Fetches all 'Processing' orders for user_email",
+            "Immediately cancels eligible orders <= $250.00",
+            "Creates a single consolidated Developer review ticket for any high-value orders > $250.00",
+        ],
+    },
+    "request_refund": {
+        "category": "Refunds & Returns",
+        "tier": "Tier 1",
+        "classes_used": ["SessionLocal", "Order", "Ticket"],
+        "methods_performed": [
+            "Verifies order ownership for user_email",
+            "Creates an Open 'Refund Request' ticket with order_id and refund_amount in the Developer queue",
+            "Returns Ticket ID so the customer knows our team is reviewing it",
+        ],
+    },
+    "request_replacement": {
+        "category": "Refunds & Returns",
+        "tier": "Tier 1",
+        "classes_used": ["SessionLocal", "Order", "Ticket"],
+        "methods_performed": [
+            "Verifies order ownership for user_email",
+            "Raises a 'Replacement Request' ticket in the Developer queue for defective or damaged items",
+        ],
+    },
+    "update_shipping_address": {
+        "category": "Identity & Account",
+        "tier": "Tier 1",
+        "classes_used": ["SessionLocal", "User"],
+        "methods_performed": [
+            "Verifies customer account by user_email",
+            "Updates shipping_address column in users table and commits transaction",
         ],
     },
     "create_escalation_ticket": {
@@ -103,8 +176,86 @@ def get_product_by_id(product_id: str) -> dict:
         db.close()
 
 
+def search_catalog(query: str, max_price: float = 0.0) -> dict:
+    """Search the ShopCore product catalog by keyword, category, or brand.
+
+    Args:
+        query: Keyword such as 'headphones', 'laptop', 'lamp', or 'Fitness'.
+        max_price: Optional maximum price filter (pass 0 for no limit).
+    """
+    if err := _track_call("search_catalog"):
+        return {"found": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        term = f"%{query.strip()}%"
+        q = db.query(Product).filter(
+            or_(
+                Product.name.ilike(term),
+                Product.category.ilike(term),
+                Product.brand.ilike(term),
+                Product.description.ilike(term),
+            )
+        )
+        if max_price and max_price > 0:
+            q = q.filter(Product.price <= max_price)
+        items = q.order_by(Product.rating.desc()).limit(8).all()
+        return {
+            "count": len(items),
+            "products": [
+                {
+                    "product_id": p.product_id,
+                    "name": p.name,
+                    "brand": p.brand,
+                    "category": p.category,
+                    "price": p.price,
+                    "stock": p.stock,
+                    "specs": p.specs,
+                }
+                for p in items
+            ],
+        }
+    finally:
+        db.close()
+
+
+def check_membership_benefits(user_email: str = "") -> dict:
+    """Check membership tier and return/shipping/warranty perks for a customer or compare Standard vs Prime.
+
+    Args:
+        user_email: Optional customer email address to look up their active tier.
+    """
+    if err := _track_call("check_membership_benefits"):
+        return {"error": err}
+
+    db = SessionLocal()
+    try:
+        active_tier = "Standard"
+        if user_email and user_email.strip():
+            user = db.query(User).filter(User.email == user_email.strip().lower()).first()
+            if user:
+                active_tier = user.tier
+        return {
+            "active_tier": active_tier,
+            "Standard": {
+                "annual_fee": "$0/yr",
+                "return_window": "30 days from delivery ($5.99 return label fee)",
+                "shipping": "Free ground shipping on orders $50+",
+                "warranty": "1-year factory warranty",
+            },
+            "Prime": {
+                "annual_fee": "$79/yr",
+                "return_window": "45 days from delivery ($0.00 free return shipping)",
+                "shipping": "Free 2-day express shipping on all orders",
+                "warranty": "2-year extended hardware protection",
+            },
+        }
+    finally:
+        db.close()
+
+
 def get_user_by_email(user_email: str) -> dict:
-    """Verify a customer account and retrieve their name and membership tier using their email address.
+    """Verify a customer account and retrieve their name, membership tier, and shipping address.
 
     Args:
         user_email: The customer's registered email address.
@@ -122,6 +273,7 @@ def get_user_by_email(user_email: str) -> dict:
             "email": user.email,
             "name": user.name,
             "tier": user.tier,
+            "shipping_address": user.shipping_address,
         }
     finally:
         db.close()
@@ -167,8 +319,50 @@ def get_user_orders(user_email: str) -> dict:
         db.close()
 
 
+def track_order(user_email: str, order_id: str) -> dict:
+    """Track the current delivery status and details of a specific order.
+
+    Args:
+        user_email: The customer's registered email address.
+        order_id: The order ID (e.g. 'ORD-A1B2C3').
+    """
+    if err := _track_call("track_order"):
+        return {"found": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        row = (
+            db.query(Order, Product)
+            .join(Product, Order.product_id == Product.product_id)
+            .filter(Order.order_id == order_id.strip().upper(), Order.user_email == user_email.strip().lower())
+            .first()
+        )
+        if not row:
+            return {"found": False, "error": f"Order '{order_id}' was not found under your account."}
+        o, p = row
+        eta_notes = {
+            "Processing": "Your order is being packed at our fulfillment center and ships within 24 hours.",
+            "Shipped": "Your package is in transit with our courier partner and on its way to your address.",
+            "Delivered": "Your package has been delivered.",
+            "Cancelled": "This order was cancelled and no further shipment will occur.",
+            "Refunded": "This order has been refunded.",
+        }
+        return {
+            "found": True,
+            "order_id": o.order_id,
+            "product_id": o.product_id,
+            "product_name": p.name,
+            "quantity": o.quantity,
+            "total_amount": o.total_amount,
+            "status": o.status,
+            "tracking_update": eta_notes.get(o.status, "Order status active."),
+        }
+    finally:
+        db.close()
+
+
 def cancel_order(user_email: str, order_id: str) -> dict:
-    """Cancel a customer's order if its status is 'Processing' and total is $250 or less.
+    """Cancel a specific customer order if status is 'Processing' (auto-cancels <= $250, escalates > $250).
 
     Args:
         user_email: The customer's registered email address.
@@ -191,14 +385,29 @@ def cancel_order(user_email: str, order_id: str) -> dict:
         if order.status != "Processing":
             return {
                 "success": False,
-                "error": f"Cannot cancel order '{order.order_id}' because its status is '{order.status}'. Only 'Processing' orders can be cancelled.",
+                "error": f"Order '{order.order_id}' is currently '{order.status}' and cannot be cancelled directly.",
             }
 
         if order.total_amount > 250.00:
+            ticket = Ticket(
+                user_email=clean_email,
+                order_id=order.order_id,
+                product_id=order.product_id,
+                refund_amount=order.total_amount,
+                channel="chat",
+                priority="High",
+                category="High-Value Cancellation Review",
+                summary=f"Customer requested cancellation of high-value Order {order.order_id} (${order.total_amount:.2f}).",
+                status="Open",
+            )
+            db.add(ticket)
+            db.commit()
+            db.refresh(ticket)
             return {
                 "success": False,
-                "requires_escalation": True,
-                "error": f"Order '{order.order_id}' is ${order.total_amount:.2f} (above $250.00 limit). Escalate to Developer review.",
+                "escalated": True,
+                "ticket_id": ticket.ticket_id,
+                "message": f"Order {order.order_id} (${order.total_amount:.2f}) exceeds the $250 instant limit, so Ticket {ticket.ticket_id} was raised for immediate team approval.",
             }
 
         order.status = "Cancelled"
@@ -214,6 +423,179 @@ def cancel_order(user_email: str, order_id: str) -> dict:
         db.close()
 
 
+def cancel_all_orders(user_email: str) -> dict:
+    """Cancel all eligible 'Processing' orders for a customer account and escalate any orders over $250.
+
+    Args:
+        user_email: The customer's registered email address.
+    """
+    if err := _track_call("cancel_all_orders"):
+        return {"success": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        clean_email = user_email.strip().lower()
+        orders = db.query(Order).filter(Order.user_email == clean_email).all()
+        if not orders:
+            return {"success": True, "cancelled_ids": [], "escalated_ids": [], "message": "No orders found on this account."}
+
+        cancelled_ids = []
+        escalated_orders = []
+        skipped_shipped = []
+
+        for o in orders:
+            if o.status != "Processing":
+                skipped_shipped.append(f"{o.order_id} ({o.status})")
+                continue
+            if o.total_amount <= 250.00:
+                o.status = "Cancelled"
+                cancelled_ids.append(o.order_id)
+            else:
+                escalated_orders.append(o)
+
+        ticket_id = None
+        if escalated_orders:
+            total_esc = sum(o.total_amount for o in escalated_orders)
+            esc_list = ", ".join(f"{o.order_id} (${o.total_amount:.2f})" for o in escalated_orders)
+            ticket = Ticket(
+                user_email=clean_email,
+                order_id=escalated_orders[0].order_id,
+                product_id=escalated_orders[0].product_id,
+                refund_amount=round(total_esc, 2),
+                channel="chat",
+                priority="High",
+                category="Bulk Cancellation Review",
+                summary=f"Customer requested cancelling all orders. High-value Processing orders requiring review: {esc_list}.",
+                status="Open",
+            )
+            db.add(ticket)
+            db.flush()
+            ticket_id = ticket.ticket_id
+
+        db.commit()
+        return {
+            "success": True,
+            "cancelled_ids": cancelled_ids,
+            "escalated_order_ids": [o.order_id for o in escalated_orders],
+            "ticket_id": ticket_id,
+            "non_processing_orders": skipped_shipped,
+        }
+    finally:
+        db.close()
+
+
+def request_refund(user_email: str, order_id: str, reason: str = "Customer requested refund") -> dict:
+    """Raise a refund approval ticket in the Developer section for a customer's order.
+
+    Args:
+        user_email: The customer's registered email address.
+        order_id: The order ID to refund (e.g. 'ORD-A1B2C3').
+        reason: Reason for requesting the refund.
+    """
+    if err := _track_call("request_refund"):
+        return {"created": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        clean_email = user_email.strip().lower()
+        clean_oid = order_id.strip().upper()
+        order = db.query(Order).filter(Order.order_id == clean_oid, Order.user_email == clean_email).first()
+        if not order:
+            return {"created": False, "error": f"Order '{order_id}' was not found for '{user_email}'."}
+
+        if order.status == "Refunded":
+            return {"created": False, "error": f"Order '{order.order_id}' has already been refunded."}
+
+        priority = "High" if order.total_amount > 250.00 else "Medium"
+        ticket = Ticket(
+            user_email=clean_email,
+            order_id=order.order_id,
+            product_id=order.product_id,
+            refund_amount=order.total_amount,
+            channel="chat",
+            priority=priority,
+            category="Refund Request",
+            summary=f"Refund requested for Order {order.order_id} (${order.total_amount:.2f}, current status: {order.status}). Reason: {reason}",
+            status="Open",
+        )
+        db.add(ticket)
+        db.commit()
+        db.refresh(ticket)
+        return {
+            "created": True,
+            "ticket_id": ticket.ticket_id,
+            "order_id": order.order_id,
+            "refund_amount": order.total_amount,
+            "status": "Open",
+        }
+    finally:
+        db.close()
+
+
+def request_replacement(user_email: str, order_id: str, issue_description: str = "Defective or damaged item") -> dict:
+    """Create a replacement ticket in the Developer queue for a damaged or defective order item.
+
+    Args:
+        user_email: The customer's registered email address.
+        order_id: The order ID needing replacement.
+        issue_description: Short description of the defect or damage.
+    """
+    if err := _track_call("request_replacement"):
+        return {"created": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        clean_email = user_email.strip().lower()
+        order = db.query(Order).filter(Order.order_id == order_id.strip().upper(), Order.user_email == clean_email).first()
+        if not order:
+            return {"created": False, "error": f"Order '{order_id}' was not found for '{user_email}'."}
+
+        ticket = Ticket(
+            user_email=clean_email,
+            order_id=order.order_id,
+            product_id=order.product_id,
+            channel="chat",
+            priority="High",
+            category="Replacement Request",
+            summary=f"Replacement requested for Order {order.order_id} ({order.product_id}). Issue: {issue_description}",
+            status="Open",
+        )
+        db.add(ticket)
+        db.commit()
+        db.refresh(ticket)
+        return {
+            "created": True,
+            "ticket_id": ticket.ticket_id,
+            "order_id": order.order_id,
+            "product_id": order.product_id,
+            "status": "Open",
+        }
+    finally:
+        db.close()
+
+
+def update_shipping_address(user_email: str, new_address: str) -> dict:
+    """Update the default shipping address stored on a customer's account.
+
+    Args:
+        user_email: The customer's registered email address.
+        new_address: The full updated street, city, and postal address.
+    """
+    if err := _track_call("update_shipping_address"):
+        return {"updated": False, "error": err}
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == user_email.strip().lower()).first()
+        if not user:
+            return {"updated": False, "error": f"Account '{user_email}' not found."}
+        user.shipping_address = new_address.strip()
+        db.commit()
+        return {"updated": True, "email": user.email, "shipping_address": user.shipping_address}
+    finally:
+        db.close()
+
+
 def create_escalation_ticket(
     category: str,
     priority: str,
@@ -222,14 +604,14 @@ def create_escalation_ticket(
     product_id: str = "",
     channel: str = "chat",
 ) -> dict:
-    """Create a support ticket in the Developer queue for Tier 1 returns or Tier 2 critical escalations.
+    """Create a support ticket in the Developer queue for urgent safety, billing, or account issues.
 
     Args:
-        category: Short issue category (e.g. 'Return Request', 'Battery Hazard', 'Billing Dispute', 'Account Security').
+        category: Short issue category (e.g. 'Battery Hazard', 'Billing Dispute', 'Account Security').
         priority: Ticket urgency: 'Medium', 'High', or 'Urgent'.
         summary: Clear description of the issue and context for the developer.
-        user_email: Optional customer email address if known.
-        product_id: Optional related product SKU (e.g. 'PRD-011') if known.
+        user_email: Optional customer email address if known (use '' if unknown).
+        product_id: Optional related product SKU such as 'PRD-011' (use '' if unknown).
         channel: Support channel ('chat', 'email', or 'voice').
     """
     if err := _track_call("create_escalation_ticket"):
@@ -274,9 +656,16 @@ def create_escalation_ticket(
 
 ALL_TOOLS = [
     get_product_by_id,
+    search_catalog,
+    check_membership_benefits,
     get_user_by_email,
     get_user_orders,
+    track_order,
     cancel_order,
+    cancel_all_orders,
+    request_refund,
+    request_replacement,
+    update_shipping_address,
     create_escalation_ticket,
 ]
 

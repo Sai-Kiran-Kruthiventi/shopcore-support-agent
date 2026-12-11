@@ -1,21 +1,29 @@
 import asyncio
 import base64
 import json
+import os
 import re
+import smtplib
+import uuid
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Optional
 
 import edge_tts
 from groq import Groq as GroqClient
-from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from agno.os import AgentOS
 
-from backend.database import init_db, get_db, User, Product, Order, Ticket, AgentTrace, hash_password
-from backend.agent import support_agent, run_support_turn, run_benchmark_suite
+from backend.database import (
+    init_db, get_db, User, Product, Order, Ticket, AgentTrace,
+    PasswordResetToken, hash_password,
+)
+from backend.agent import support_agent, run_support_turn, run_benchmark_suite, PAUSED_AI_USERS
 from backend.tools import ENABLED_TOOLS, get_tool_registry, execute_tool_manually
 from backend.email_worker import EMAIL_WORKER_STATE, poll_gmail_once, start_email_worker_background
 
@@ -25,7 +33,7 @@ start_email_worker_background()
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 groq_audio_client = GroqClient()
 
-app = FastAPI(title="ShopCore Commerce & AgentOS API", version="2.0.0")
+app = FastAPI(title="ShopCore Commerce & AgentOS API", version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,11 +50,21 @@ class SignupRequest(BaseModel):
     email: str
     password: str
     tier: str = "Standard"
+    shipping_address: str = "742 Evergreen Terrace, Suite 200"
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
 
 
 class CartItem(BaseModel):
@@ -74,6 +92,17 @@ class SupportQueryRequest(BaseModel):
 class TicketResolveRequest(BaseModel):
     status: str = "Resolved"
     dev_notes: Optional[str] = None
+    customer_reply: Optional[str] = None
+
+
+class DevChatReplyRequest(BaseModel):
+    user_email: str
+    message: str
+
+
+class DevToggleAIRequest(BaseModel):
+    user_email: str
+    paused: bool
 
 
 class ToolToggleRequest(BaseModel):
@@ -84,7 +113,7 @@ class ToolTestRequest(BaseModel):
     args: dict = {}
 
 
-# --- Voice Audio Helpers ---
+# --- Voice & Email Helpers ---
 def _clean_for_speech(text: str) -> str:
     text = re.sub(r"[*#`_~]", "", text)
     return re.sub(r"\s+", " ", text).strip()
@@ -99,8 +128,31 @@ async def _synthesize_speech(text: str, voice: str = "en-US-AndrewNeural") -> by
     return bytes(chunks)
 
 
+def _send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
+    support_email = os.getenv("SUPPORT_EMAIL", "").strip()
+    app_password = os.getenv("SUPPORT_EMAIL_APP_PASSWORD", "").strip()
+    if not support_email or not app_password:
+        return False
+
+    msg = EmailMessage()
+    msg["From"] = f"ShopCore Account Security <{support_email}>"
+    msg["To"] = to_email
+    msg["Subject"] = "Reset your ShopCore password"
+    msg.set_content(
+        f"Hi {user_name},\n\n"
+        f"We received a request to reset your ShopCore password. Click the secure link below to choose a new password:\n\n"
+        f"{reset_link}\n\n"
+        f"This link expires in 30 minutes. If you didn't request this, you can safely ignore this email.\n\n"
+        f"Warm regards,\nShopCore Team"
+    )
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        smtp.login(support_email, app_password)
+        smtp.send_message(msg)
+    return True
+
+
 # ==========================================
-# A. CUSTOMER AUTH & STOREFRONT APIs
+# A. CUSTOMER AUTH, PASSWORD RESET & STORE APIs
 # ==========================================
 
 @app.post("/api/auth/signup")
@@ -116,10 +168,11 @@ def auth_signup(payload: SignupRequest, db: Session = Depends(get_db)):
         name=payload.name.strip(),
         password_hash=hash_password(payload.password),
         tier=payload.tier if payload.tier in {"Standard", "Prime"} else "Standard",
+        shipping_address=payload.shipping_address.strip() or "742 Evergreen Terrace, Suite 200",
     )
     db.add(user)
     db.commit()
-    return {"email": user.email, "name": user.name, "tier": user.tier}
+    return {"email": user.email, "name": user.name, "tier": user.tier, "shipping_address": user.shipping_address}
 
 
 @app.post("/api/auth/login")
@@ -128,7 +181,70 @@ def auth_login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == clean_email).first()
     if not user or user.password_hash != hash_password(payload.password):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
-    return {"email": user.email, "name": user.name, "tier": user.tier}
+    return {"email": user.email, "name": user.name, "tier": user.tier, "shipping_address": user.shipping_address}
+
+
+@app.post("/api/auth/forgot-password")
+async def auth_forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    clean_email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == clean_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="No ShopCore account found with that email address.")
+
+    raw_token = uuid.uuid4().hex
+    reset_row = PasswordResetToken(
+        token=raw_token,
+        user_email=clean_email,
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+        used=False,
+    )
+    db.add(reset_row)
+    db.commit()
+
+    base_url = str(request.base_url).rstrip("/")
+    reset_link = f"{base_url}/reset-password?token={raw_token}"
+
+    emailed = False
+    try:
+        emailed = await asyncio.to_thread(_send_reset_email, clean_email, user.name, reset_link)
+    except Exception:
+        emailed = False
+
+    return {
+        "sent": True,
+        "emailed_via_gmail": emailed,
+        "message": (
+            f"Password reset email sent to {clean_email}! Check your inbox."
+            if emailed
+            else f"Reset link generated for {clean_email} (configure SUPPORT_EMAIL in .env to send via Gmail)."
+        ),
+        "reset_link": reset_link,
+    }
+
+
+@app.post("/api/auth/reset-password")
+def auth_reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    if len(payload.new_password.strip()) < 4:
+        raise HTTPException(status_code=400, detail="New password must be at least 4 characters.")
+
+    row = db.query(PasswordResetToken).filter(PasswordResetToken.token == payload.token.strip()).first()
+    if not row or row.used:
+        raise HTTPException(status_code=400, detail="This password reset link is invalid or has already been used.")
+
+    expires = row.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > expires:
+        raise HTTPException(status_code=400, detail="This password reset link has expired.")
+
+    user = db.query(User).filter(User.email == row.user_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User account not found.")
+
+    user.password_hash = hash_password(payload.new_password)
+    row.used = True
+    db.commit()
+    return {"success": True, "email": user.email, "message": "Password updated successfully. You can now sign in."}
 
 
 @app.get("/api/products")
@@ -193,7 +309,7 @@ def list_products(
 @app.get("/api/users")
 def list_users(db: Session = Depends(get_db)):
     return [
-        {"email": u.email, "name": u.name, "tier": u.tier}
+        {"email": u.email, "name": u.name, "tier": u.tier, "shipping_address": u.shipping_address}
         for u in db.query(User).order_by(User.name.asc()).all()
     ]
 
@@ -210,7 +326,10 @@ def list_orders(user_email: Optional[str] = None, db: Session = Depends(get_db))
             "user_email": o.user_email,
             "product_id": o.product_id,
             "product_name": p.name,
+            "brand": p.brand,
             "category": p.category,
+            "specs": p.specs,
+            "unit_price": p.price,
             "quantity": o.quantity,
             "total_amount": o.total_amount,
             "status": o.status,
@@ -227,7 +346,7 @@ def checkout_orders(payload: CheckoutRequest, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=404, detail="Customer account not found.")
     if not payload.items:
-        raise HTTPException(status_code=400, detail="Cart is empty.")
+        raise HTTPException(status_code=400, detail="Bag is empty.")
 
     created_ids = []
     for item in payload.items:
@@ -248,6 +367,31 @@ def checkout_orders(payload: CheckoutRequest, db: Session = Depends(get_db)):
 
     db.commit()
     return {"placed_count": len(created_ids), "order_ids": created_ids}
+
+
+@app.get("/api/support/history")
+def customer_support_history(user_email: str, db: Session = Depends(get_db)):
+    clean_email = user_email.strip().lower()
+    rows = (
+        db.query(AgentTrace)
+        .filter(AgentTrace.user_email == clean_email)
+        .order_by(AgentTrace.created_at.asc())
+        .all()
+    )
+    return {
+        "ai_paused": clean_email in PAUSED_AI_USERS,
+        "messages": [
+            {
+                "trace_id": r.trace_id,
+                "channel": r.channel,
+                "sender_type": r.sender_type or "agent",
+                "query": r.query,
+                "reply": r.reply,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ],
+    }
 
 
 @app.post("/api/support/query")
@@ -307,8 +451,104 @@ async def support_voice_turn(
 
 
 # ==========================================
-# B. DEVELOPER SIDE APIs (Ops, Evals, Email & Tools)
+# B. DEVELOPER SIDE APIs (WhatsApp Chats, Takeover, Tickets & Tools)
 # ==========================================
+
+@app.get("/api/dev/conversations")
+def dev_list_conversations(db: Session = Depends(get_db)):
+    """Returns all customers who have interacted with support, grouped like WhatsApp threads."""
+    rows = db.query(AgentTrace).order_by(AgentTrace.created_at.desc()).all()
+    users_map = {u.email: u for u in db.query(User).all()}
+    grouped: dict[str, dict] = {}
+
+    for r in rows:
+        key = r.user_email or "guest@shopcore.local"
+        if key not in grouped:
+            u = users_map.get(key)
+            grouped[key] = {
+                "user_email": key,
+                "user_name": u.name if u else "Guest Visitor",
+                "tier": u.tier if u else "Guest",
+                "last_message": r.reply or r.query,
+                "last_channel": r.channel,
+                "last_time": r.created_at.isoformat(),
+                "message_count": 0,
+                "ai_paused": key in PAUSED_AI_USERS,
+            }
+        grouped[key]["message_count"] += 1
+
+    return list(grouped.values())
+
+
+@app.get("/api/dev/conversations/{user_email}")
+def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
+    clean_email = user_email.strip().lower()
+    query = db.query(AgentTrace)
+    if clean_email == "guest@shopcore.local":
+        query = query.filter(AgentTrace.user_email.is_(None))
+    else:
+        query = query.filter(AgentTrace.user_email == clean_email)
+
+    rows = query.order_by(AgentTrace.created_at.asc()).all()
+    return {
+        "user_email": clean_email,
+        "ai_paused": clean_email in PAUSED_AI_USERS,
+        "messages": [
+            {
+                "trace_id": r.trace_id,
+                "channel": r.channel,
+                "sender_type": r.sender_type or "agent",
+                "query": r.query,
+                "reply": r.reply,
+                "tier": r.tier,
+                "thinking": r.thinking,
+                "tools_called": json.loads(r.tools_called or "[]"),
+                "sources": json.loads(r.sources or "[]"),
+                "input_tokens": r.input_tokens,
+                "thinking_tokens": r.thinking_tokens,
+                "output_tokens": r.output_tokens,
+                "latency_ms": r.latency_ms,
+                "eval_score": r.eval_score,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ],
+    }
+
+
+@app.post("/api/dev/conversations/toggle-ai")
+def dev_toggle_ai_for_user(payload: DevToggleAIRequest):
+    clean_email = payload.user_email.strip().lower()
+    if payload.paused:
+        PAUSED_AI_USERS.add(clean_email)
+    else:
+        PAUSED_AI_USERS.discard(clean_email)
+    return {"user_email": clean_email, "ai_paused": clean_email in PAUSED_AI_USERS}
+
+
+@app.post("/api/dev/conversations/reply")
+def dev_send_direct_reply(payload: DevChatReplyRequest, db: Session = Depends(get_db)):
+    clean_email = payload.user_email.strip().lower()
+    if not payload.message.strip():
+        raise HTTPException(status_code=400, detail="Reply cannot be empty.")
+
+    trace = AgentTrace(
+        session_id=f"dev-{clean_email}",
+        channel="chat",
+        sender_type="developer",
+        user_email=None if clean_email == "guest@shopcore.local" else clean_email,
+        query="",
+        reply=payload.message.strip(),
+        tier="Developer Reply",
+        thinking="Sent directly by human developer.",
+        eval_score=1.0,
+        eval_reason="Human developer message.",
+    )
+    db.add(trace)
+    db.commit()
+    db.refresh(trace)
+    return {"sent": True, "trace_id": trace.trace_id, "reply": trace.reply}
+
 
 @app.patch("/api/dev/orders/{order_id}")
 def dev_update_order(order_id: str, payload: OrderStatusRequest, db: Session = Depends(get_db)):
@@ -326,7 +566,9 @@ def dev_list_tickets(db: Session = Depends(get_db)):
         {
             "ticket_id": t.ticket_id,
             "user_email": t.user_email,
+            "order_id": t.order_id,
             "product_id": t.product_id,
+            "refund_amount": t.refund_amount,
             "channel": t.channel,
             "priority": t.priority,
             "category": t.category,
@@ -344,9 +586,32 @@ def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: Sessio
     ticket = db.query(Ticket).filter(Ticket.ticket_id == ticket_id.strip().upper()).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found.")
+
     ticket.status = payload.status
     if payload.dev_notes is not None:
         ticket.dev_notes = payload.dev_notes
+
+    # If this is a Refund ticket being approved/resolved, update the linked order status to 'Refunded'
+    if ticket.order_id and "refund" in ticket.category.lower() and payload.status in {"Approved", "Resolved"}:
+        order = db.query(Order).filter(Order.order_id == ticket.order_id).first()
+        if order:
+            order.status = "Refunded"
+
+    # Also post a direct message to the customer's support chat if provided
+    if ticket.user_email and payload.customer_reply and payload.customer_reply.strip():
+        db.add(AgentTrace(
+            session_id=f"ticket-{ticket.ticket_id}",
+            channel="chat",
+            sender_type="developer",
+            user_email=ticket.user_email,
+            query="",
+            reply=payload.customer_reply.strip(),
+            tier="Developer Update",
+            thinking=f"Developer resolved ticket {ticket.ticket_id} and notified customer.",
+            eval_score=1.0,
+            eval_reason="Developer resolution update.",
+        ))
+
     db.commit()
     return {"ticket_id": ticket.ticket_id, "status": ticket.status}
 
@@ -359,6 +624,7 @@ def dev_list_traces(limit: int = 50, db: Session = Depends(get_db)):
             "trace_id": r.trace_id,
             "session_id": r.session_id,
             "channel": r.channel,
+            "sender_type": r.sender_type or "agent",
             "user_email": r.user_email,
             "query": r.query,
             "reply": r.reply,
@@ -412,13 +678,23 @@ async def dev_email_poll_now():
 
 
 # ==========================================
-# C. THREE SEPARATE WEBPAGES
+# C. ALL WEBPAGE ROUTES
 # ==========================================
 
 @app.get("/")
 @app.get("/store")
 def serve_customer_store():
     return FileResponse(FRONTEND_DIR / "store.html")
+
+
+@app.get("/orders")
+def serve_customer_orders():
+    return FileResponse(FRONTEND_DIR / "orders.html")
+
+
+@app.get("/reset-password")
+def serve_reset_password():
+    return FileResponse(FRONTEND_DIR / "reset_password.html")
 
 
 @app.get("/developer")

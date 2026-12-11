@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopCore — Agent Tools Catalog</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #f6f3f8;
+      --bg-warm: #faf7f6;
+      --surface: #ffffff;
+      --surface-soft: #f1ecf4;
+      --plum-deep: #24162b;
+      --plum: #3b2344;
+      --plum-mid: #6b4372;
+      --plum-soft: #966a9a;
+      --ink: #1c1520;
+      --ink-muted: #695e72;
+      --border: #e5dde9;
+      --border-strong: #d3c6db;
+      --ok-bg: #edf7f1;
+      --ok-ink: #1d6b42;
+      --warn-bg: #fdf1f3;
+      --warn-ink: #9f2d45;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); }
+    button, input { font-family: inherit; }
+
+    header {
+      position: sticky; top: 0; z-index: 30; height: 70px;
+      background: rgba(250, 247, 251, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1320px; height: 100%; margin: 0 auto; padding: 0 28px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--plum-deep); letter-spacing: 0.04em; }
+
+    .btn {
+      padding: 9px 18px; border-radius: 999px; border: 1px solid var(--plum);
+      background: var(--plum); color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--plum-deep); }
+    .btn-ghost { background: #fff; color: var(--plum-deep); border: 1px solid var(--border-strong); }
+    .btn-ghost:hover { background: var(--surface-soft); }
+
+    .hero {
+      padding: 64px 28px 48px; text-align: center; border-bottom: 1px solid var(--border);
+      background:
+        radial-gradient(ellipse 64% 56% at 22% 28%, rgba(238,211,206,0.42) 0%, transparent 65%),
+        radial-gradient(ellipse 64% 56% at 78% 35%, rgba(196,166,212,0.4) 0%, transparent 65%),
+        linear-gradient(180deg, #fbf9fc 0%, #f4eef7 100%);
+    }
+    .hero h1 { margin: 14px auto 10px; font-size: 46px; font-weight: 700; letter-spacing: -0.03em; }
+    .hero h1 span { background: linear-gradient(90deg, #5e3866 0%, #9b6c9e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { margin: 0 auto; max-width: 580px; font-size: 15px; color: var(--ink-muted); }
+
+    main { max-width: 1320px; margin: 0 auto; padding: 36px 28px 90px; }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 22px;
+    }
+    .t-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 22px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .t-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--plum-soft);
+      box-shadow: 0 22px 44px rgba(59, 35, 68, 0.1);
+    }
+
+    .badge {
+      font-family: var(--font-mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-soft); color: var(--plum); font-weight: 500;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-off { background: var(--warn-bg); color: var(--warn-ink); }
+
+    .sig-box {
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--plum-deep);
+      background: var(--bg-warm); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin: 14px 0 16px; overflow-x: auto;
+    }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(28, 21, 32, 0.5);
+      backdrop-filter: blur(5px); z-index: 60; display: none;
+    }
+    .backdrop.open { display: block; }
+    .modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 94%; max-width: 860px; max-height: 88vh; background: #fff;
+      border: 1px solid var(--border-strong); border-radius: 24px; z-index: 70;
+      display: none; flex-direction: column; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(36, 22, 43, 0.24);
+    }
+    .modal.open { display: flex; }
+
+    .modal-head {
+      padding: 20px 26px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: var(--bg-warm);
+    }
+    .modal-body { padding: 24px 26px; overflow-y: auto; display: grid; gap: 20px; }
+    .detail-lbl {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--plum-mid); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+    }
+    pre {
+      background: var(--plum-deep); color: #f3edf6; border-radius: 14px;
+      padding: 16px; font-family: var(--font-mono); font-size: 12px;
+      white-space: pre-wrap; overflow-x: auto; margin: 0;
+    }
+    .input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border-strong); font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#3b2344"/>
+        </svg>
+        <span>SHOPCORE</span>
+        <span class="badge">TOOLS CATALOG</span>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-ghost btn" onclick="loadTools()">Refresh</button>
+        <a href="/developer" class="btn">← Developer Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="badge" id="toolCountBadge">11 REGISTERED AGENT TOOLS</span>
+    <h1>Registered <span>Tools</span></h1>
+    <p>Click any tool card below to inspect its purpose, function signature, parameters, SQLAlchemy classes, methods performed, live Python source code, and interactive test runner.</p>
+  </section>
+
+  <main>
+    <div class="tools-grid" id="toolsGrid"></div>
+  </main>
+
+  <div class="backdrop" id="backdrop" onclick="closeToolModal()"></div>
+
+  <div class="modal" id="toolModal">
+    <div class="modal-head">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong class="mono" style="font-size:18px; color:var(--plum-deep);" id="mName"></strong>
+          <span class="badge" id="mTier"></span>
+          <span class="badge" id="mStatus"></span>
+        </div>
+        <div class="mono" style="font-size:11.5px; color:var(--ink-muted); margin-top:4px;" id="mModule"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-ghost btn" id="mToggleBtn" onclick="toggleActiveTool()">Toggle</button>
+        <button class="btn-ghost btn" onclick="closeToolModal()">Close</button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div>
+        <div class="detail-lbl">Overview &amp; Purpose</div>
+        <div id="mDesc" style="font-size:14.5px;"></div>
+      </div>
+
+      <div>
+        <div class="detail-lbl">Function Signature &amp; Return Type</div>
+        <div class="sig-box" style="margin:0;" id="mSig"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+        <div>
+          <div class="detail-lbl">Classes &amp; Models Used</div>
+          <div id="mClasses" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+        <div>
+          <div class="detail-lbl">Parameters</div>
+          <div id="mParams" style="display:grid; gap:6px; font-size:13px;"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="detail-lbl">Methods &amp; Operations Performed</div>
+        <ul id="mMethods" style="margin:0; padding-left:20px; font-size:13.5px; color:var(--ink);"></ul>
+      </div>
+
+      <div>
+        <div class="detail-lbl">Interactive Test Runner</div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input id="mTestArgs" class="input mono" />
+          <button class="btn" onclick="runActiveToolTest()">Run Tool</button>
+        </div>
+        <pre id="mTestOut" style="display:none; margin-top:10px;"></pre>
+      </div>
+
+      <div>
+        <div class="detail-lbl">Live Python Source Code</div>
+        <pre id="mSource"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let toolsCache = [];
+    let selectedIndex = null;
+
+    function escapeHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str || "";
+      return d.innerHTML;
+    }
+
+    async function loadTools() {
+      const grid = document.getElementById("toolsGrid");
+      try {
+        const res = await fetch("/api/dev/tools");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toolsCache = await res.json();
+        document.getElementById("toolCountBadge").textContent = `${toolsCache.length} REGISTERED AGENT TOOLS`;
+
+        grid.innerHTML = toolsCache.map((t, idx) => `
+          <article class="t-card" data-idx="${idx}">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <span class="badge">${escapeHtml(t.category)}</span>
+                <span class="badge ${t.enabled ? 'badge-ok' : 'badge-off'}">${t.enabled ? 'ACTIVE' : 'DISABLED'}</span>
+              </div>
+              <h3 class="mono" style="margin:0 0 6px; font-size:17px; color:var(--plum-deep);">${escapeHtml(t.name)}()</h3>
+              <p style="margin:0; font-size:13.5px; color:var(--ink-muted);">${escapeHtml(t.description)}</p>
+              <div class="sig-box">${escapeHtml(t.signature)}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
+              <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${escapeHtml(t.tier)} · ${t.call_count} calls</span>
+              <span style="font-size:13px; font-weight:600; color:var(--plum);">Inspect Tool →</span>
+            </div>
+          </article>
+        `).join("");
+
+        grid.querySelectorAll(".t-card").forEach(card => {
+          card.addEventListener("click", () => openToolModal(Number(card.dataset.idx)));
+        });
+
+        if (selectedIndex !== null && toolsCache[selectedIndex]) {
+          renderModalContent(toolsCache[selectedIndex]);
+        }
+      } catch (err) {
+        grid.innerHTML = `<div style="grid-column:1/-1; background:#fff; border:1px solid #e5dde9; border-radius:16px; padding:24px; color:#9f2d45;">Failed to load tools registry: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function openToolModal(idx) {
+      const tool = toolsCache[idx];
+      if (!tool) return;
+      selectedIndex = idx;
+      renderModalContent(tool);
+      document.getElementById("backdrop").classList.add("open");
+      document.getElementById("toolModal").classList.add("open");
+    }
+
+    function renderModalContent(t) {
+      document.getElementById("mName").textContent = `${t.name}()`;
+      document.getElementById("mTier").textContent = `${t.tier} · ${t.category}`;
+      const st = document.getElementById("mStatus");
+      st.textContent = t.enabled ? "ACTIVE" : "DISABLED";
+      st.className = `badge ${t.enabled ? "badge-ok" : "badge-off"}`;
+      document.getElementById("mModule").textContent = `Module: ${t.module} · Invocations: ${t.call_count}`;
+      document.getElementById("mToggleBtn").textContent = t.enabled ? "Disable Tool" : "Enable Tool";
+
+      document.getElementById("mDesc").textContent = t.full_docstring || t.description;
+      document.getElementById("mSig").textContent = `${t.signature} -> ${t.return_type}`;
+
+      document.getElementById("mClasses").innerHTML = (t.classes_used || [])
+        .map(c => `<span class="badge">${escapeHtml(c)}</span>`).join("");
+
+      document.getElementById("mParams").innerHTML = t.parameters.map(p =>
+        `<div><strong class="mono">${escapeHtml(p.name)}</strong>: <span class="mono" style="color:var(--plum-mid);">${escapeHtml(p.type)}</span> ${p.required ? '<span class="badge">required</span>' : `<span class="mono" style="font-size:11px; color:var(--ink-muted);">default=${escapeHtml(JSON.stringify(p.default))}</span>`}</div>`
+      ).join("");
+
+      document.getElementById("mMethods").innerHTML = (t.methods_performed || [])
+        .map(m => `<li style="margin-bottom:5px;">${escapeHtml(m)}</li>`).join("");
+
+      const defaultArgs = Object.fromEntries(
+        t.parameters.filter(p => p.required).map(p => [
+          p.name,
+          p.name === "product_id" ? "PRD-001" :
+          p.name === "user_email" ? "catherine.nelson@example.com" :
+          p.name === "query" ? "headphones" : ""
+        ])
+      );
+      document.getElementById("mTestArgs").value = JSON.stringify(defaultArgs);
+      document.getElementById("mTestOut").style.display = "none";
+      document.getElementById("mSource").textContent = t.source_code;
+    }
+
+    function closeToolModal() {
+      selectedIndex = null;
+      document.getElementById("backdrop").classList.remove("open");
+      document.getElementById("toolModal").classList.remove("open");
+    }
+
+    async function toggleActiveTool() {
+      if (selectedIndex === null) return;
+      const t = toolsCache[selectedIndex];
+      await fetch(`/api/dev/tools/${t.name}/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !t.enabled }),
+      });
+      await loadTools();
+    }
+
+    async function runActiveToolTest() {
+      if (selectedIndex === null) return;
+      const t = toolsCache[selectedIndex];
+      const out = document.getElementById("mTestOut");
+      out.style.display = "block";
+      try {
+        const args = JSON.parse(document.getElementById("mTestArgs").value);
+        const res = await fetch(`/api/dev/tools/${t.name}/test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ args }),
+        });
+        out.textContent = JSON.stringify(await res.json(), null, 2);
+        await loadTools();
+      } catch (e) {
+        out.textContent = "Invalid JSON: " + e.message;
+      }
+    }
+
+    loadTools();
+  </script>
+</body>
+</html>

@@ -41,11 +41,11 @@
 
     header {
       position: sticky; top: 0; z-index: 30; height: 70px;
-      background: rgba(250, 247, 251, 0.9); backdrop-filter: blur(14px);
+      background: rgba(250, 247, 251, 0.92); backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
-      max-width: 1380px; height: 100%; margin: 0 auto; padding: 0 28px;
+      max-width: 1400px; height: 100%; margin: 0 auto; padding: 0 28px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--plum-deep); letter-spacing: 0.04em; }
@@ -65,16 +65,17 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-ghost { background: #fff; color: var(--plum-deep); border: 1px solid var(--border-strong); }
     .btn-ghost:hover { background: var(--surface-soft); }
+    .btn-danger { background: #9f2d45; border-color: #9f2d45; color: #fff; }
 
-    main { max-width: 1380px; margin: 0 auto; padding: 28px 28px 72px; }
+    main { max-width: 1400px; margin: 0 auto; padding: 24px 28px 72px; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
     .kpi-card {
-      background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+      background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px;
       box-shadow: 0 10px 26px rgba(36, 22, 43, 0.04);
     }
     .kpi-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-val { font-size: 30px; font-weight: 700; color: var(--plum-deep); margin-top: 6px; }
+    .kpi-val { font-size: 28px; font-weight: 700; color: var(--plum-deep); margin-top: 4px; }
 
     .panel {
       background: #fff; border: 1px solid var(--border); border-radius: 18px;
@@ -88,7 +89,7 @@
     .badge-urgent { background: var(--warn-bg); color: var(--warn-ink); }
 
     .input {
-      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+      padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border-strong);
       background: #fff; color: var(--ink); font-size: 13px;
     }
     pre {
@@ -97,16 +98,108 @@
       white-space: pre-wrap; overflow-x: auto; color: var(--ink); margin: 6px 0 0;
     }
 
+    /* Shared Two-Column Split Shell (Used by Tab 1 Chats & Tab 3 AI Thinking/Evals) */
+    .split-shell {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      height: 660px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(36, 22, 43, 0.05);
+    }
+    .split-sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg-warm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .split-list { flex: 1; overflow-y: auto; }
+    .split-item {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .split-item:hover { background: var(--surface-soft); }
+    .split-item.active { background: #ede4f3; border-left: 4px solid var(--plum); }
+
+    .split-pane { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .split-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .split-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #faf8fb;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* WhatsApp Chat Bubbles (Tab 1) */
+    .wa-row { display: flex; width: 100%; }
+    .wa-row.cust { justify-content: flex-start; }
+    .wa-row.bot { justify-content: flex-end; }
+    .wa-bubble {
+      max-width: 74%;
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+    }
+    .wa-row.cust .wa-bubble {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .wa-row.bot .wa-bubble {
+      background: var(--plum);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .wa-row.dev .wa-bubble {
+      background: #1d6b42;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .wa-composer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Trace Cards Inside Tab 3 Right Pane */
+    .trace-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 18px rgba(36, 22, 43, 0.03);
+    }
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
     th { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); text-transform: uppercase; }
 
     .section { display: none; }
     .section.active { display: block; }
-    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-    @media (max-width: 900px) {
-      .kpi-grid, .split-2 { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .kpi-grid, .split-2, .split-shell { grid-template-columns: 1fr; height: auto; }
     }
   </style>
 </head>
@@ -123,10 +216,10 @@
       </div>
 
       <div class="tab-bar">
-        <button class="tab-btn active" onclick="showTab('traces', this)">Queries, Replies &amp; Evals</button>
-        <button class="tab-btn" onclick="showTab('tickets', this)">Escalations</button>
-        <button class="tab-btn" onclick="showTab('orders', this)">Orders &amp; Users</button>
-        <button class="tab-btn" onclick="showTab('ops', this)">Benchmarks &amp; Email Worker</button>
+        <button class="tab-btn active" onclick="showTab('chats', this)">1. Live Customer Chats</button>
+        <button class="tab-btn" onclick="showTab('tickets', this)">2. Refunds &amp; Escalations</button>
+        <button class="tab-btn" onclick="showTab('traces', this)">3. AI Thinking &amp; Evals</button>
+        <button class="tab-btn" onclick="showTab('orders', this)">4. Orders &amp; Users</button>
       </div>
 
       <div style="display:flex; gap:8px;">
@@ -137,37 +230,96 @@
   </header>
 
   <main>
-    <!-- Live KPI Bar -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-lbl">Customer Queries Logged</div>
-        <div class="kpi-val" id="kpiTraces">0</div>
+        <div class="kpi-lbl">Active Support Customers</div>
+        <div class="kpi-val" id="kpiCustomers">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Open Refund &amp; Support Tickets</div>
+        <div class="kpi-val" id="kpiTickets">0</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-lbl">Avg Faithfulness Eval</div>
         <div class="kpi-val" id="kpiEval">0%</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-lbl">Avg Response Latency</div>
+        <div class="kpi-lbl">Avg Agent Latency</div>
         <div class="kpi-val" id="kpiLatency">0 ms</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-lbl">Open Escalations</div>
-        <div class="kpi-val" id="kpiTickets">0</div>
       </div>
     </div>
 
-    <!-- TAB 1: QUERIES, REPLIES, THINKING, TOKENS & EVALS -->
-    <section class="section active" id="sec-traces">
-      <div id="tracesList"></div>
+    <!-- TAB 1: WHATSAPP-STYLE CUSTOMER CHATS + PAUSE AGENT / HUMAN TAKEOVER -->
+    <section class="section active" id="sec-chats">
+      <div class="split-shell">
+        <div class="split-sidebar">
+          <div style="padding:16px 18px; border-bottom:1px solid var(--border); background:#fff;">
+            <strong style="font-size:14.5px;">Support Customers</strong>
+            <div class="mono" style="font-size:11px; color:var(--ink-muted);">Select a customer to view or take over chat</div>
+          </div>
+          <div class="split-list" id="waCustomerList"></div>
+        </div>
+
+        <div class="split-pane">
+          <div class="split-head">
+            <div>
+              <strong id="waActiveName">Select a customer on the left</strong>
+              <div class="mono" style="font-size:11.5px; color:var(--ink-muted);" id="waActiveMeta"></div>
+            </div>
+            <div id="waTakeoverControls" style="display:none; align-items:center; gap:10px;">
+              <span class="badge" id="waAiStateBadge">AI AGENT ACTIVE</span>
+              <button class="btn-danger btn" id="waPauseBtn" onclick="toggleAiForSelectedUser()">Stop AI &amp; Reply Myself</button>
+            </div>
+          </div>
+
+          <div class="split-body" id="waMessagesBox">
+            <div style="margin:auto; color:var(--ink-muted); font-size:13.5px;">Choose any customer conversation from the left panel.</div>
+          </div>
+
+          <form class="wa-composer" id="waReplyForm" onsubmit="sendDeveloperChatReply(event)" style="display:none;">
+            <input id="waReplyInput" class="input" style="flex:1;" placeholder="Write a direct reply to this customer..." required />
+            <button type="submit" class="btn">Send Reply →</button>
+          </form>
+        </div>
+      </div>
     </section>
 
-    <!-- TAB 2: ESCALATION QUEUE -->
+    <!-- TAB 2: REFUNDS & ESCALATION APPROVALS -->
     <section class="section" id="sec-tickets">
       <div id="ticketsList"></div>
     </section>
 
-    <!-- TAB 3: USERS & ORDER TRACKER -->
+    <!-- TAB 3: PER-CUSTOMER ISOLATED AI THINKING, CORRECTNESS EVALS & TOOLS USED -->
+    <section class="section" id="sec-traces">
+      <div class="split-shell">
+        <div class="split-sidebar">
+          <div style="padding:16px 18px; border-bottom:1px solid var(--border); background:#fff;">
+            <strong style="font-size:14.5px;">Customer AI Audit Logs</strong>
+            <div class="mono" style="font-size:11px; color:var(--ink-muted);">Select a customer to inspect isolated reasoning &amp; tools</div>
+          </div>
+          <div class="split-list" id="evalCustomerList"></div>
+        </div>
+
+        <div class="split-pane">
+          <div class="split-head">
+            <div>
+              <strong id="evalActiveName">Select a customer on the left</strong>
+              <div class="mono" style="font-size:11.5px; color:var(--ink-muted);" id="evalActiveMeta"></div>
+            </div>
+            <div id="evalSummaryBadges" style="display:none; align-items:center; gap:8px;">
+              <span class="badge badge-ok" id="evalCustomerAccuracy">Accuracy: 0%</span>
+              <span class="badge" id="evalCustomerTokens">Tokens: 0</span>
+            </div>
+          </div>
+
+          <div class="split-body" id="evalThreadBox">
+            <div style="margin:auto; color:var(--ink-muted); font-size:13.5px;">Choose a customer on the left to inspect how the AI thought, which tools it called, and its accuracy score.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ORDERS & USERS -->
     <section class="section" id="sec-orders">
       <div class="panel" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
         <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">FILTER BY CUSTOMER ACCOUNT:</span>
@@ -192,34 +344,14 @@
         </table>
       </div>
     </section>
-
-    <!-- TAB 4: BENCHMARKS & GMAIL EMAIL WORKER -->
-    <section class="section" id="sec-ops">
-      <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div>
-            <strong style="font-size:16px;">Gmail Auto-Responder Worker (IMAP / SMTP)</strong>
-            <div style="font-size:13px; color:var(--ink-muted);">Polls your configured support Gmail inbox and sends autonomous replies with neat subjects.</div>
-          </div>
-          <button class="btn" onclick="pollEmailNow()">Poll Gmail Inbox Now</button>
-        </div>
-        <pre id="emailWorkerBox" style="margin-top:12px;">Loading email worker status...</pre>
-      </div>
-
-      <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div>
-            <strong style="font-size:16px;">Multi-Tier Agent Benchmark Suite</strong>
-            <div style="font-size:13px; color:var(--ink-muted);">Runs standardized Tier 0, Tier 1, and Tier 2 test queries to verify routing accuracy and speed.</div>
-          </div>
-          <button class="btn" id="benchBtn" onclick="runBenchmarks()">▶ Run 4-Case Benchmark</button>
-        </div>
-        <div id="benchResults" style="margin-top:12px;"></div>
-      </div>
-    </section>
   </main>
 
   <script>
+    let selectedChatEmail = null;
+    let selectedAiPaused = false;
+    let selectedEvalEmail = null;
+    let conversationsCache = [];
+
     function showTab(name, btn) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
@@ -227,36 +359,201 @@
       document.getElementById("sec-" + name).classList.add("active");
     }
 
-    async function loadTraces() {
-      const res = await fetch("/api/dev/traces?limit=40");
-      const traces = await res.json();
-      document.getElementById("kpiTraces").textContent = traces.length;
-      if (traces.length) {
-        const avgEval = traces.reduce((s, t) => s + t.eval_score, 0) / traces.length;
-        const avgMs = Math.round(traces.reduce((s, t) => s + t.latency_ms, 0) / traces.length);
-        document.getElementById("kpiEval").textContent = `${Math.round(avgEval * 100)}%`;
-        document.getElementById("kpiLatency").textContent = `${avgMs} ms`;
+    function escapeHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str || "";
+      return d.innerHTML;
+    }
+
+    // =========================================================
+    // 1. LOAD CONVERSATIONS (POPULATES BOTH TAB 1 & TAB 3 LEFT LISTS)
+    // =========================================================
+    async function loadConversations() {
+      const res = await fetch("/api/dev/conversations");
+      conversationsCache = await res.json();
+      document.getElementById("kpiCustomers").textContent = conversationsCache.length;
+
+      // Render Tab 1 Left Customer List
+      const waList = document.getElementById("waCustomerList");
+      if (!conversationsCache.length) {
+        waList.innerHTML = `<div style="padding:20px; font-size:13px; color:var(--ink-muted);">No customer support chats yet.</div>`;
+      } else {
+        waList.innerHTML = conversationsCache.map(c => `
+          <div class="split-item ${c.user_email === selectedChatEmail ? 'active' : ''}" onclick="openCustomerThread('${c.user_email}')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:14px;">${escapeHtml(c.user_name)}</strong>
+              <span class="badge ${c.ai_paused ? 'badge-urgent' : ''}">${c.ai_paused ? 'AI PAUSED' : c.tier}</span>
+            </div>
+            <div class="mono" style="font-size:11px; color:var(--ink-muted); margin-top:2px;">${escapeHtml(c.user_email)}</div>
+            <div style="font-size:12.5px; color:var(--ink-muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(c.last_message)}
+            </div>
+          </div>
+        `).join("");
       }
 
-      const box = document.getElementById("tracesList");
-      if (!traces.length) {
-        box.innerHTML = `<div class="panel" style="color:var(--ink-muted);">No customer conversations logged yet.</div>`;
+      // Render Tab 3 Left Customer List (Isolated AI Thinking & Evals)
+      const evalList = document.getElementById("evalCustomerList");
+      if (!conversationsCache.length) {
+        evalList.innerHTML = `<div style="padding:20px; font-size:13px; color:var(--ink-muted);">No AI evaluations recorded yet.</div>`;
+      } else {
+        evalList.innerHTML = conversationsCache.map(c => `
+          <div class="split-item ${c.user_email === selectedEvalEmail ? 'active' : ''}" onclick="openCustomerEvalThread('${c.user_email}')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:14px;">${escapeHtml(c.user_name)}</strong>
+              <span class="badge">${c.message_count} turns</span>
+            </div>
+            <div class="mono" style="font-size:11px; color:var(--ink-muted); margin-top:2px;">${escapeHtml(c.user_email)}</div>
+            <div style="font-size:12px; color:var(--plum-mid); margin-top:6px;">
+              Click to inspect reasoning, tools &amp; accuracy →
+            </div>
+          </div>
+        `).join("");
+      }
+
+      if (selectedChatEmail) {
+        await openCustomerThread(selectedChatEmail, false);
+      }
+      if (selectedEvalEmail) {
+        await openCustomerEvalThread(selectedEvalEmail, false);
+      }
+    }
+
+    // =========================================================
+    // TAB 1 RIGHT PANE: WHATSAPP-STYLE CHAT + DEVELOPER TAKEOVER
+    // =========================================================
+    async function openCustomerThread(email, scrollBottom = true) {
+      selectedChatEmail = email;
+      document.querySelectorAll("#waCustomerList .split-item").forEach(el => {
+        el.classList.toggle("active", el.textContent.includes(email));
+      });
+
+      const res = await fetch(`/api/dev/conversations/${encodeURIComponent(email)}`);
+      const data = await res.json();
+      selectedAiPaused = data.ai_paused;
+
+      document.getElementById("waActiveName").textContent = email;
+      document.getElementById("waActiveMeta").textContent = `${data.messages.length} turns in thread`;
+      document.getElementById("waTakeoverControls").style.display = "flex";
+      document.getElementById("waReplyForm").style.display = "flex";
+
+      const badge = document.getElementById("waAiStateBadge");
+      const btn = document.getElementById("waPauseBtn");
+      if (selectedAiPaused) {
+        badge.textContent = "AI STOPPED (HUMAN MODE)";
+        badge.className = "badge badge-urgent";
+        btn.textContent = "Resume AI Agent";
+        btn.className = "btn-ghost btn";
+      } else {
+        badge.textContent = "AI AGENT ACTIVE";
+        badge.className = "badge badge-ok";
+        btn.textContent = "Stop AI & Reply Myself";
+        btn.className = "btn-danger btn";
+      }
+
+      const box = document.getElementById("waMessagesBox");
+      box.innerHTML = data.messages.map(m => {
+        let html = "";
+        if (m.query) {
+          html += `
+            <div class="wa-row cust">
+              <div class="wa-bubble">
+                <div class="mono" style="font-size:10px; color:var(--ink-muted); margin-bottom:4px;">CUSTOMER · ${m.channel.toUpperCase()}</div>
+                ${escapeHtml(m.query)}
+              </div>
+            </div>`;
+        }
+        if (m.reply) {
+          const isDev = m.sender_type === "developer";
+          html += `
+            <div class="wa-row bot ${isDev ? 'dev' : ''}">
+              <div class="wa-bubble">
+                <div class="mono" style="font-size:10px; opacity:0.8; margin-bottom:4px;">${isDev ? 'DEVELOPER (YOU)' : 'SHOPCORE AI · ' + m.tier}</div>
+                ${escapeHtml(m.reply)}
+              </div>
+            </div>`;
+        }
+        return html;
+      }).join("");
+
+      if (scrollBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    async function toggleAiForSelectedUser() {
+      if (!selectedChatEmail) return;
+      await fetch("/api/dev/conversations/toggle-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_email: selectedChatEmail, paused: !selectedAiPaused }),
+      });
+      await loadConversations();
+    }
+
+    async function sendDeveloperChatReply(e) {
+      e.preventDefault();
+      if (!selectedChatEmail) return;
+      const input = document.getElementById("waReplyInput");
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = "";
+      await fetch("/api/dev/conversations/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_email: selectedChatEmail, message: msg }),
+      });
+      await loadConversations();
+    }
+
+    // =========================================================
+    // TAB 3 RIGHT PANE: ISOLATED PER-CUSTOMER AI THINKING & EVALS
+    // =========================================================
+    async function openCustomerEvalThread(email, scrollBottom = false) {
+      selectedEvalEmail = email;
+      document.querySelectorAll("#evalCustomerList .split-item").forEach(el => {
+        el.classList.toggle("active", el.textContent.includes(email));
+      });
+
+      const res = await fetch(`/api/dev/conversations/${encodeURIComponent(email)}`);
+      const data = await res.json();
+      const turns = data.messages || [];
+
+      const custMeta = conversationsCache.find(c => c.user_email === email);
+      document.getElementById("evalActiveName").textContent = custMeta ? `${custMeta.user_name} (${email})` : email;
+      document.getElementById("evalActiveMeta").textContent = `Isolated AI Audit · ${turns.length} turn(s) for this customer only`;
+
+      const summaryBar = document.getElementById("evalSummaryBadges");
+      if (turns.length) {
+        const avgScore = Math.round((turns.reduce((s, t) => s + (t.eval_score || 0), 0) / turns.length) * 100);
+        const totalTok = turns.reduce((s, t) => s + (t.input_tokens || 0) + (t.thinking_tokens || 0) + (t.output_tokens || 0), 0);
+        const accBadge = document.getElementById("evalCustomerAccuracy");
+        accBadge.textContent = `Avg Correctness: ${avgScore}%`;
+        accBadge.className = `badge ${avgScore >= 80 ? 'badge-ok' : 'badge-urgent'}`;
+        document.getElementById("evalCustomerTokens").textContent = `Total Tokens: ${totalTok}`;
+        summaryBar.style.display = "flex";
+      } else {
+        summaryBar.style.display = "none";
+      }
+
+      const box = document.getElementById("evalThreadBox");
+      if (!turns.length) {
+        box.innerHTML = `<div style="margin:auto; color:var(--ink-muted);">No AI turns logged for this customer yet.</div>`;
         return;
       }
 
-      box.innerHTML = traces.map(t => {
-        const pct = Math.round(t.eval_score * 100);
+      box.innerHTML = turns.map((t, index) => {
+        const pct = Math.round((t.eval_score || 0) * 100);
+        const toolNames = (t.tools_called || []).map(x => `${x.name}()`).join(", ") || "None (Direct Knowledge/Conversation)";
         return `
-          <div class="panel">
+          <div class="trace-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span class="badge">${t.trace_id}</span>
-                <span class="badge">${t.tier}</span>
-                <span class="badge">${t.channel.toUpperCase()}</span>
-                <span class="mono" style="font-size:12px; color:var(--ink-muted);">${t.user_email || "Guest"}</span>
+                <span class="badge">Turn #${index + 1}</span>
+                <span class="badge">${escapeHtml(t.trace_id)}</span>
+                <span class="badge">${escapeHtml(t.tier)}</span>
+                <span class="badge">${escapeHtml(t.channel.toUpperCase())}</span>
               </div>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span class="badge ${pct >= 80 ? 'badge-ok' : 'badge-urgent'}">Eval: ${pct}%</span>
+                <span class="badge ${pct >= 80 ? 'badge-ok' : 'badge-urgent'}">Information Correctness: ${pct}%</span>
                 <span class="badge">In: ${t.input_tokens}</span>
                 <span class="badge">Think: ${t.thinking_tokens}</span>
                 <span class="badge">Out: ${t.output_tokens}</span>
@@ -264,24 +561,36 @@
               </div>
             </div>
 
-            <div style="font-size:14px; margin-bottom:6px;"><strong>Customer Asked:</strong> ${t.query}</div>
-            <div style="font-size:14px; color:var(--ink-muted); margin-bottom:14px;"><strong>Agent Replied:</strong> ${t.reply}</div>
+            <div style="font-size:13.5px; margin-bottom:6px;">
+              <strong>Customer Asked:</strong> ${escapeHtml(t.query || "(Direct Developer Update)")}
+            </div>
+            <div style="font-size:13.5px; color:var(--ink-muted); margin-bottom:10px;">
+              <strong>Agent Replied:</strong> ${escapeHtml(t.reply)}
+            </div>
+            <div class="mono" style="font-size:11.5px; color:var(--plum); margin-bottom:12px;">
+              <strong>Tools Used:</strong> ${escapeHtml(toolNames)}
+            </div>
 
             <div class="split-2">
               <div>
-                <div class="mono" style="font-size:11px; color:var(--plum-mid);">INTERNAL &lt;THINKING&gt;</div>
-                <pre>${t.thinking || "Direct execution."}</pre>
+                <div class="mono" style="font-size:11px; color:var(--plum-mid);">HOW THE AGENT THOUGHT (&lt;THINKING&gt;)</div>
+                <pre>${escapeHtml(t.thinking || "Direct response.")}</pre>
               </div>
               <div>
-                <div class="mono" style="font-size:11px; color:var(--plum-mid);">TOOLS CALLED &amp; POLICY GROUNDING</div>
-                <pre>Eval Note: ${t.eval_reason}\n\nTools: ${JSON.stringify(t.tools_called, null, 2)}\n\nSources: ${JSON.stringify(t.sources, null, 2)}</pre>
+                <div class="mono" style="font-size:11px; color:var(--plum-mid);">TOOL ARGUMENTS, OUTPUTS &amp; POLICY SOURCES</div>
+                <pre>${escapeHtml(JSON.stringify({ tools_executed: t.tools_called, knowledge_sources: t.sources }, null, 2))}</pre>
               </div>
             </div>
           </div>
         `;
       }).join("");
+
+      if (scrollBottom) box.scrollTop = box.scrollHeight;
     }
 
+    // =========================================================
+    // 2. REFUNDS & ESCALATIONS QUEUE
+    // =========================================================
     async function loadTickets() {
       const res = await fetch("/api/dev/tickets");
       const tickets = await res.json();
@@ -289,48 +598,81 @@
 
       const box = document.getElementById("ticketsList");
       if (!tickets.length) {
-        box.innerHTML = `<div class="panel" style="color:var(--ink-muted);">No escalation tickets in the queue.</div>`;
+        box.innerHTML = `<div class="panel" style="color:var(--ink-muted);">No refund or escalation tickets in queue.</div>`;
         return;
       }
 
-      box.innerHTML = tickets.map(t => `
-        <div class="panel" style="border-color:${t.priority === 'Urgent' && t.status === 'Open' ? '#9f2d45' : 'var(--border)'};">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <span class="badge ${t.priority === 'Urgent' ? 'badge-urgent' : ''}">${t.priority}</span>
-              <span class="badge">${t.ticket_id}</span>
-              <strong>${t.category}</strong>
-              <span class="mono" style="font-size:12px; color:var(--ink-muted);">${t.user_email || "Guest"} ${t.product_id ? "· " + t.product_id : ""}</span>
+      box.innerHTML = tickets.map(t => {
+        const isRefund = t.category.toLowerCase().includes("refund");
+        return `
+          <div class="panel" style="border-color:${t.priority === 'Urgent' && t.status === 'Open' ? '#9f2d45' : 'var(--border)'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="badge ${t.priority === 'Urgent' ? 'badge-urgent' : ''}">${t.priority}</span>
+                <span class="badge">${t.ticket_id}</span>
+                <strong>${escapeHtml(t.category)}</strong>
+                ${t.order_id ? `<span class="badge">${t.order_id}</span>` : ""}
+                ${t.refund_amount ? `<span class="badge badge-urgent">$${Number(t.refund_amount).toFixed(2)}</span>` : ""}
+                <span class="mono" style="font-size:12px; color:var(--ink-muted);">${escapeHtml(t.user_email || "Guest")}</span>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="badge ${t.status !== 'Open' ? 'badge-ok' : ''}">${t.status}</span>
+                ${t.status === "Open" ? `
+                  <button class="btn" onclick="approveAndReplyTicket('${t.ticket_id}', '${t.order_id || ''}', ${isRefund})">
+                    ${isRefund ? 'Approve Refund & Notify Customer' : 'Resolve & Notify Customer'}
+                  </button>` : ""}
+              </div>
             </div>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <span class="badge ${t.status === 'Resolved' ? 'badge-ok' : ''}">${t.status}</span>
-              ${t.status === "Open" ? `<button class="btn" onclick="resolveTicket('${t.ticket_id}')">Mark Resolved</button>` : ""}
-            </div>
+            <div style="font-size:14px;">${escapeHtml(t.summary)}</div>
+            ${t.dev_notes ? `<div class="mono" style="font-size:12px; color:var(--ok-ink); margin-top:8px;">Developer Notes: ${escapeHtml(t.dev_notes)}</div>` : ""}
           </div>
-          <div style="font-size:14px;">${t.summary}</div>
-          ${t.dev_notes ? `<div class="mono" style="font-size:12px; color:var(--ok-ink); margin-top:8px;">Resolution Notes: ${t.dev_notes}</div>` : ""}
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
-    async function resolveTicket(tid) {
-      const notes = prompt("Resolution notes for " + tid + ":", "Reviewed and resolved.");
-      if (notes === null) return;
+    async function approveAndReplyTicket(tid, orderId, isRefund) {
+      const defaultMsg = isRefund
+        ? `Good news! Your refund request (${tid}${orderId ? ' for order ' + orderId : ''}) has been approved by our team. Your funds will reflect shortly.`
+        : `Update on your support request (${tid}): Our engineering team has reviewed and resolved this for you.`;
+      const customerReply = prompt("Message to send directly to the customer's chat:", defaultMsg);
+      if (customerReply === null) return;
+
       await fetch(`/api/dev/tickets/${tid}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "Resolved", dev_notes: notes }),
+        body: JSON.stringify({
+          status: isRefund ? "Approved" : "Resolved",
+          dev_notes: isRefund ? "Refund approved and customer notified." : "Ticket resolved by developer.",
+          customer_reply: customerReply,
+        }),
       });
-      loadTickets();
+      await Promise.all([loadTickets(), loadDevOrders(), loadConversations()]);
     }
 
+    // =========================================================
+    // GLOBAL KPI STATS (OVERALL EVAL & LATENCY)
+    // =========================================================
+    async function loadGlobalKpis() {
+      const res = await fetch("/api/dev/traces?limit=100");
+      const traces = await res.json();
+      if (traces.length) {
+        const avgEval = traces.reduce((s, t) => s + (t.eval_score || 0), 0) / traces.length;
+        const avgMs = Math.round(traces.reduce((s, t) => s + (t.latency_ms || 0), 0) / traces.length);
+        document.getElementById("kpiEval").textContent = `${Math.round(avgEval * 100)}%`;
+        document.getElementById("kpiLatency").textContent = `${avgMs} ms`;
+      }
+    }
+
+    // =========================================================
+    // 4. ORDERS & USERS
+    // =========================================================
     async function loadDevUsers() {
       const res = await fetch("/api/users");
       const users = await res.json();
       const sel = document.getElementById("devUserFilter");
       const cur = sel.value;
       sel.innerHTML = `<option value="">All Registered Customers (${users.length})</option>` +
-        users.map(u => `<option value="${u.email}">${u.name} (${u.email}) — ${u.tier}</option>`).join("");
+        users.map(u => `<option value="${u.email}">${escapeHtml(u.name)} (${escapeHtml(u.email)}) — ${u.tier}</option>`).join("");
       sel.value = cur;
     }
 
@@ -343,14 +685,14 @@
       document.getElementById("devOrdersBody").innerHTML = orders.map(o => `
         <tr>
           <td class="mono">${o.order_id}</td>
-          <td class="mono" style="font-size:12px;">${o.user_email}</td>
-          <td>${o.product_name} <span class="badge">${o.product_id}</span></td>
+          <td class="mono" style="font-size:12px;">${escapeHtml(o.user_email)}</td>
+          <td>${escapeHtml(o.product_name)} <span class="badge">${o.product_id}</span></td>
           <td class="mono">${o.quantity}</td>
           <td class="mono">$${o.total_amount.toFixed(2)}</td>
           <td><span class="badge">${o.status}</span></td>
           <td>
             <select class="input" style="padding:5px 9px; font-size:12px;" onchange="updateOrderStatus('${o.order_id}', this.value)">
-              ${["Processing", "Shipped", "Delivered", "Cancelled"].map(st =>
+              ${["Processing", "Shipped", "Delivered", "Cancelled", "Refunded"].map(st =>
                 `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`
               ).join("")}
             </select>
@@ -368,41 +710,12 @@
       loadDevOrders();
     }
 
-    async function loadEmailStatus() {
-      const res = await fetch("/api/dev/email-status");
-      const st = await res.json();
-      document.getElementById("emailWorkerBox").textContent = JSON.stringify(st, null, 2);
-    }
-
-    async function pollEmailNow() {
-      const res = await fetch("/api/dev/email-poll", { method: "POST" });
-      const data = await res.json();
-      await loadEmailStatus();
-      await loadTraces();
-      alert(data.configured ? `Polled Gmail inbox. Emails processed: ${data.processed}` : "Set SUPPORT_EMAIL and SUPPORT_EMAIL_APP_PASSWORD in .env to enable Gmail auto-replies.");
-    }
-
-    async function runBenchmarks() {
-      const btn = document.getElementById("benchBtn");
-      const box = document.getElementById("benchResults");
-      btn.disabled = true; btn.textContent = "Running 4 Cases...";
-      try {
-        const res = await fetch("/api/dev/benchmarks", { method: "POST" });
-        const data = await res.json();
-        box.innerHTML = `<pre>Accuracy: ${data.accuracy_pct}% (${data.passed}/${data.total}) | Avg Latency: ${data.avg_latency_ms} ms\n\n` +
-          data.cases.map(c => `${c.passed ? "[PASS]" : "[FAIL]"} Expected ${c.expected_tier}, Got ${c.actual_tier} (${c.latency_ms} ms) — ${c.query}`).join("\n") +
-          `</pre>`;
-        loadTraces();
-      } finally {
-        btn.disabled = false; btn.textContent = "▶ Run 4-Case Benchmark";
-      }
-    }
-
     async function refreshAll() {
-      await Promise.all([loadTraces(), loadTickets(), loadDevUsers(), loadDevOrders(), loadEmailStatus()]);
+      await Promise.all([loadConversations(), loadTickets(), loadGlobalKpis(), loadDevUsers(), loadDevOrders()]);
     }
 
     refreshAll();
+    setInterval(loadConversations, 5000);
   </script>
 </body>
 </html>
