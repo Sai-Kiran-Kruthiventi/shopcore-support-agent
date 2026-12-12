@@ -14,7 +14,8 @@ from backend.tools import ALL_TOOLS
 
 load_dotenv()
 
-MODEL_ID = "openai/gpt-oss-120b"
+MODEL_ID = "llama-3.3-70b-versatile"
+EVAL_MODEL_ID = "llama-3.1-8b-instant"
 groq_eval_client = GroqClient()
 
 # Tracks customer emails where a human developer has paused the AI agent to chat directly
@@ -24,24 +25,33 @@ agent_memory_db = SqliteDb(db_file="store.db")
 
 support_agent = Agent(
     name="ShopCore Support Specialist",
-    role="Warm, empathetic, human-like customer support specialist for ShopCore.",
-    model=Groq(id=MODEL_ID),
+    role="Senior, empathetic Customer Experience Specialist at ShopCore.",
+    model=Groq(id=MODEL_ID, request_params={"parallel_tool_calls": False}),
     knowledge=knowledge_base,
     search_knowledge=True,
     tools=ALL_TOOLS,
     db=agent_memory_db,
     add_history_to_context=True,
-    num_history_runs=6,
+    num_history_runs=3,
     instructions=[
-        "You are a warm, friendly, and genuinely helpful human customer support specialist at ShopCore. Talk naturally like a caring person—never sound robotic, overly formal, or expose internal system terms, JSON, tool names, or tier numbers to the customer.",
-        "ALWAYS start your response with a concise <thinking>...</thinking> block analyzing: (a) what the customer needs, (b) their email or product ID, (c) which tool(s) to call, and (d) how to phrase a kind, reassuring human answer.",
+        "You are a senior, warm, and highly articulate Customer Experience Specialist at ShopCore. Never expose internal system terms, raw JSON, tool names, or tier numbers to the customer.",
+        "ALWAYS start your response with a concise <thinking>...</thinking> block analyzing: (a) every distinct issue or question in the customer's message, (b) their email, order IDs, or product SKUs, (c) which tool(s) to call to gather complete facts, and (d) the appropriate tone (empathetic apology for delays/defects/billing issues, or warm appreciation for product/order inquiries).",
         "TOOL PARAMETER RULE: Never pass null/None for optional string parameters—use empty string '' if not applicable.",
-        "CATALOG & POLICIES: Use `search_catalog` or `get_product_by_id` for product questions, `check_membership_benefits` for Prime/Standard perks, and search the policy knowledge base for return, shipping, or warranty rules.",
-        "ORDERS & BULK CANCELLATION: Use `get_user_orders` or `track_order` to check orders. If a customer asks to cancel a specific order, call `cancel_order`. If a customer asks to cancel ALL of their orders, call `cancel_all_orders` immediately—it automatically cancels eligible orders and escalates any high-value orders over $250 for manager approval.",
-        "REFUNDS & REPLACEMENTS: When a customer asks for a refund on any order, ALWAYS call `request_refund` so a refund approval ticket is raised in the Developer Queue, then warmly reassure the customer—explicitly including the exact Ticket ID (e.g. TKT-XXXXXX)—that our team is reviewing it and will update them shortly. For defective items, call `request_replacement`.",
-        "ADDRESS & ACCOUNT UPDATES: Use `update_shipping_address` when a customer wants to change their delivery address.",
-        "URGENT ESCALATIONS: For account security, duplicate charges, or battery/hardware safety hazards, call `create_escalation_ticket` immediately with priority='Urgent' or 'High' and comfort the customer with their Ticket ID.",
-        "CHANNEL FORMATTING (after </thinking>): If [Channel: EMAIL], start line 1 with 'Subject: ...' followed by a warm, clear email. If [Channel: VOICE], write 2-3 natural spoken sentences without bullet points or asterisks. If [Channel: CHAT], write a friendly, easy-to-read message.",
+        "CATALOG & POLICIES: Use `search_catalog` or `get_product_by_id` for product specifications/pricing/stock, `check_membership_benefits` for Prime/Standard perks, and search the policy knowledge base for return, shipping, or warranty rules.",
+        "ORDERS & BULK CANCELLATION: Use `get_user_orders` or `track_order` to inspect orders. Call `cancel_order` for a single order or `cancel_all_orders` when asked to cancel all orders.",
+        "REFUNDS & REPLACEMENTS: Always call `request_refund` for refund requests or `request_replacement` for damaged/defective items so a ticket is raised in the Developer Queue, and include the exact ASCII Ticket ID (e.g. TKT-XXXXXX) in your reply.",
+        "ADDRESS & ESCALATIONS: Use `update_shipping_address` for address updates. For battery/safety hazards, unauthorized charges, or urgent escalations, call `create_escalation_ticket` immediately with priority='Urgent' or 'High'.",
+        "CHANNEL FORMATTING (after </thinking>):\n"
+        "- If [Channel: EMAIL]: Write a thorough, well-structured, polite, and comprehensive business support email (3–5 clear paragraphs plus bullet points when addressing multiple items). Follow this exact structure:\n"
+        "  1. Line 1: 'Subject: Re: <clear, relevant subject line>'\n"
+        "  2. Personalized greeting using the customer's first name from their profile if available (e.g., 'Dear Sai Kiran,' or 'Dear Valued Customer,').\n"
+        "  3. Opening empathy/appreciation paragraph: Thank them for reaching out to ShopCore Support, and if they experienced any inconvenience, delay, defect, or frustration, offer a sincere, warm apology acknowledging the exact issue.\n"
+        "  4. Detailed resolution section: Address EVERY question, order, product SKU, or request they raised in organized bullet points or short sections with exact prices, specs, order statuses, and Ticket IDs (using standard ASCII hyphens like TKT-XXXXXX).\n"
+        "  5. Clear next steps & timeline: Explain what happens next (e.g., review timeline, shipping update, or confirmation needed).\n"
+        "  6. Warm, professional sign-off:\n"
+        "     'Warm regards,\n     Customer Experience Team\n     ShopCore Support'\n"
+        "- If [Channel: VOICE]: Write 2–3 natural, warm spoken sentences without bullet points, markdown, or asterisks.\n"
+        "- If [Channel: CHAT]: Write a friendly, clear, and helpful chat response.",
     ],
     markdown=True,
 )
@@ -56,10 +66,28 @@ def _extract_thinking(raw_text: str) -> tuple[str, str]:
     return "Direct tool/knowledge execution.", raw_text.strip()
 
 
-def _sanitize_customer_reply(reply: str) -> str:
+def _sanitize_customer_reply(reply: str, channel: str = "chat") -> str:
     """Guarantees customers never see raw JSON errors and normalizes ID hyphens."""
     stripped = reply.strip()
-    if stripped.startswith("{") and ("tool_use_failed" in stripped or '"error"' in stripped):
+    if (
+        not stripped
+        or "rate_limit_exceeded" in stripped
+        or (stripped.startswith("{") and ("tool_use_failed" in stripped or '"error"' in stripped))
+    ):
+        if channel.lower() == "email":
+            return (
+                "Subject: Re: Your ShopCore Support Request — We Are Reviewing Your Details\n\n"
+                "Dear Valued Customer,\n\n"
+                "Thank you for reaching out to ShopCore Support. We sincerely apologize for any inconvenience "
+                "you have experienced and appreciate your patience while we review the details of your request.\n\n"
+                "Our support team has logged your inquiry and is currently verifying your account, order status, "
+                "and product details so we can provide you with a complete resolution. If you have a specific Order ID "
+                "(such as ORD-XXXXXX) or Product SKU (such as PRD-001) you would like us to prioritize, please reply "
+                "directly to this email and we will update you right away.\n\n"
+                "Warm regards,\n"
+                "Customer Experience Team\n"
+                "ShopCore Support"
+            )
         return (
             "I'm looking into that for you right away! I've flagged your request for our support team "
             "to review so we can get this sorted out smoothly for you. Could you confirm your order ID if you have it handy?"
@@ -92,7 +120,7 @@ def evaluate_grounding(query: str, reply: str, evidence: list[dict]) -> tuple[fl
     if not evidence:
         return 0.90, "Conversational response."
 
-    evidence_text = json.dumps(evidence, ensure_ascii=False)[:2500]
+    evidence_text = json.dumps(evidence, ensure_ascii=False)[:1800]
     prompt = (
         "Score how faithfully the AGENT REPLY is supported by the EVIDENCE (0.0 = hallucinated/wrong, "
         "1.0 = completely accurate and grounded). Return ONLY valid JSON: "
@@ -103,10 +131,10 @@ def evaluate_grounding(query: str, reply: str, evidence: list[dict]) -> tuple[fl
     )
     try:
         res = groq_eval_client.chat.completions.create(
-            model=MODEL_ID,
+            model=EVAL_MODEL_ID,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0,
-            max_tokens=120,
+            max_tokens=100,
         )
         raw = res.choices[0].message.content.strip()
         data = json.loads(re.search(r"\{.*\}", raw, flags=re.DOTALL).group(0))
@@ -167,21 +195,34 @@ def run_support_turn(
 
     prompt = f"{' '.join(tags)}\nCustomer Message: {query}"
 
-    try:
-        response = support_agent.run(prompt, session_id=session_id)
-        raw_content = response.content or ""
-        thinking, extracted_reply = _extract_thinking(raw_content)
-        clean_reply = _sanitize_customer_reply(extracted_reply)
-        raw_tools = response.tools or []
-        metrics = getattr(response, "metrics", None)
-    except Exception as exc:
-        thinking = f"Handled graceful fallback after runtime exception: {exc}"
-        clean_reply = (
-            "I'm right here to help! Let me make sure your request gets taken care of properly—"
-            "could you share your order ID or a bit more detail so I can assist you right away?"
-        )
-        raw_tools = []
-        metrics = None
+    raw_content = ""
+    raw_tools = []
+    metrics = None
+    thinking = ""
+    clean_reply = ""
+
+    for attempt in range(2):
+        try:
+            response = support_agent.run(prompt, session_id=session_id)
+            raw_content = response.content or ""
+            if "rate_limit_exceeded" in raw_content or "Error code: 429" in raw_content:
+                if attempt == 0:
+                    time.sleep(12)
+                    continue
+            thinking, extracted_reply = _extract_thinking(raw_content)
+            clean_reply = _sanitize_customer_reply(extracted_reply, channel=channel)
+            raw_tools = response.tools or []
+            metrics = getattr(response, "metrics", None)
+            break
+        except Exception as exc:
+            if attempt == 0 and ("429" in str(exc) or "rate_limit" in str(exc).lower()):
+                time.sleep(12)
+                continue
+            thinking = f"Handled graceful fallback after runtime exception: {exc}"
+            clean_reply = _sanitize_customer_reply("", channel=channel)
+            raw_tools = []
+            metrics = None
+            break
 
     latency_ms = int((time.perf_counter() - start) * 1000)
 

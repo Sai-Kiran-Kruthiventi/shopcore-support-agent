@@ -85,18 +85,9 @@
       100% { transform: translateX(-50%); }
     }
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
+      from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    @keyframes thinkingBounce {
-      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
-      40% { transform: translateY(-5px); opacity: 1; }
-    }
-    @keyframes geminiGlow {
-      0%, 100% { box-shadow: 0 10px 34px rgba(59, 35, 68, 0.14), 0 0 0 1px rgba(107, 67, 114, 0.28); }
-      50% { box-shadow: 0 14px 42px rgba(107, 67, 114, 0.24), 0 0 0 2px rgba(150, 106, 154, 0.45); }
-    }
-
     .reveal {
       opacity: 0;
       transform: translateY(26px);
@@ -407,7 +398,7 @@
     .drawer.open { display: flex; }
 
     /* =======================================================
-       3. FULL-SCREEN CUSTOMER SUPPORT VIEW + GEMINI VOICE BAR
+       3. FULL-SCREEN CUSTOMER SUPPORT VIEW
        ======================================================= */
     #supportView {
       position: fixed;
@@ -421,71 +412,17 @@
       flex-direction: column;
     }
     #supportView.open { display: flex; }
-    .sup-header {
-      height: 68px;
-      padding: 0 28px;
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .sup-feed { flex: 1; overflow-y: auto; padding: 32px 24px 140px; }
+    .sup-header { height: 68px; padding: 0 28px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .sup-feed { flex: 1; overflow-y: auto; padding: 32px 24px 120px; }
     .sup-thread { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
     .msg-row { display: flex; width: 100%; }
     .msg-row.agent { justify-content: flex-start; }
     .msg-row.user { justify-content: flex-end; }
-    .msg-bubble {
-      max-width: 76%;
-      padding: 14px 18px;
-      border-radius: 20px;
-      font-size: 14.5px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      animation: fadeUp 0.22s ease;
-    }
-    .msg-row.agent .msg-bubble {
-      background: #ffffff;
-      color: var(--ink);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 6px;
-      box-shadow: 0 6px 20px rgba(36, 22, 43, 0.05);
-    }
-    .msg-row.user .msg-bubble {
-      background: var(--plum);
-      color: #ffffff;
-      border-bottom-right-radius: 6px;
-      box-shadow: 0 8px 24px rgba(59, 35, 68, 0.18);
-    }
-    .msg-row.user.live-draft .msg-bubble {
-      background: rgba(59, 35, 68, 0.86);
-      border: 1px dashed rgba(255, 255, 255, 0.45);
-    }
+    .msg-bubble { max-width: 76%; padding: 14px 18px; border-radius: 20px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; animation: fadeUp 0.22s ease; }
+    .msg-row.agent .msg-bubble { background: #ffffff; color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 6px; box-shadow: 0 6px 20px rgba(36, 22, 43, 0.05); }
+    .msg-row.user .msg-bubble { background: var(--plum); color: #ffffff; border-bottom-right-radius: 6px; box-shadow: 0 8px 24px rgba(59, 35, 68, 0.18); }
 
-    /* Three-Dot Thinking / Generating Indicator */
-    .thinking-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 2px;
-    }
-    .thinking-dots span {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--plum-mid);
-      display: inline-block;
-      animation: thinkingBounce 1.3s infinite ease-in-out;
-    }
-    .thinking-dots span:nth-child(2) { animation-delay: 0.16s; }
-    .thinking-dots span:nth-child(3) { animation-delay: 0.32s; }
-
-    /* Bottom Composer Area */
-    .sup-composer-wrap {
-      padding: 14px 24px 26px;
-      background: linear-gradient(180deg, rgba(250, 248, 251, 0) 0%, #faf8fb 35%);
-    }
+    .sup-composer-wrap { padding: 16px 24px 26px; background: linear-gradient(180deg, rgba(250, 248, 251, 0) 0%, #faf8fb 35%); }
     .sup-composer {
       max-width: 820px;
       margin: 0 auto;
@@ -498,15 +435,8 @@
       padding: 8px 10px 8px 22px;
       box-shadow: 0 14px 36px rgba(36, 22, 43, 0.08);
     }
-    .sup-composer input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      font-size: 14.5px;
-      color: var(--ink);
-    }
+    .sup-composer input { flex: 1; border: none; background: transparent; font-size: 14.5px; color: var(--ink); }
     .sup-composer input:focus { outline: none; }
-
     .icon-circle-btn {
       width: 42px;
       height: 42px;
@@ -518,55 +448,26 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.2s, transform 0.15s;
     }
     .icon-circle-btn:hover { background: #e8dfee; }
-    .icon-circle-btn.send {
-      background: var(--plum);
-      color: #ffffff;
-      border-color: var(--plum);
-    }
+    .icon-circle-btn.send { background: var(--plum); color: #ffffff; border-color: var(--plum); }
     .icon-circle-btn.send:hover { background: var(--plum-deep); }
 
-    /* Gemini-Style Inline Bottom Voice Pill Bar (Replaces Ball Overlay) */
-    .gemini-voice-bar {
-      max-width: 820px;
-      margin: 0 auto;
+    .voice-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 105;
+      background: radial-gradient(circle at 50% 42%, #35203f 0%, #160e1a 78%);
+      color: #ffffff;
       display: none;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      background: #ffffff;
-      border: 1px solid var(--plum-soft);
-      border-radius: 999px;
-      padding: 8px 12px 8px 20px;
-      animation: fadeUp 0.2s ease, geminiGlow 2.6s ease-in-out infinite;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
     }
-    .gemini-voice-bar.open { display: flex; }
-
-    .voice-state-label {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--plum);
-      min-width: 108px;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .voice-live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #6b4372;
-      animation: thinkingBounce 1.2s infinite ease-in-out;
-    }
-    #voiceWaveCanvas {
-      flex: 1;
-      height: 40px;
-      max-width: 440px;
-      display: block;
-    }
+    .voice-overlay.open { display: flex; }
+    #voiceOrbCanvas { display: block; margin-bottom: 18px; will-change: transform; }
 
     @media (max-width: 960px) {
       #authPage { grid-template-columns: 1fr; }
@@ -575,7 +476,6 @@
       .hero-showcase { grid-template-columns: repeat(2, 1fr); }
       .ethos-grid, .store-grid { grid-template-columns: 1fr; }
       .filter-panel { position: static; }
-      .voice-state-label { min-width: auto; }
     }
   </style>
 </head>
@@ -583,7 +483,7 @@
 
   <!-- ========================================================
        1. SOLID SPLIT-SCREEN LOGIN / SIGN UP / FORGOT PASSWORD
-       ======================================================= -->
+       ======================================================== -->
   <section id="authPage">
     <div class="auth-left">
       <div class="auth-aura a1"></div>
@@ -774,9 +674,12 @@
           <p style="font-size:14px; color:var(--ink-muted); margin:0;">Standard members receive 30-day returns and 1-year factory coverage. Prime members unlock 45-day free returns and 2-year hardware protection.</p>
         </div>
         <div class="ethos-card">
-          <div class="sku-pill">03 · CONCIERGE</div>
+          <div class="sku-pill">03 · CONCIERGE &amp; EMAIL AGENT</div>
           <h3 style="margin:16px 0 8px; font-size:20px;">Instant Resolution</h3>
-          <p style="font-size:14px; color:var(--ink-muted); margin:0;">Reach ShopCore Support anytime from My Profile via text or voice—or email our support inbox directly for automated case resolution.</p>
+          <p style="font-size:14px; color:var(--ink-muted); margin:0 0 12px;">Reach ShopCore Support anytime from <strong>My Profile → Customer Support</strong> via text or voice—or email our 24/7 AI support desk directly for automated case resolution:</p>
+          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:var(--surface-soft); border:1px solid var(--border-strong);">
+            <span class="mono support-email-display" style="font-size:12px; color:var(--plum-deep); font-weight:600;">Loading support email...</span>
+          </div>
         </div>
       </div>
     </section>
@@ -846,9 +749,9 @@
           </p>
         </div>
         <div style="font-size:13px; color:#bfb2c5;">
-          <div style="font-weight:600; color:#ffffff; margin-bottom:8px;">Member Care</div>
+          <div style="font-weight:600; color:#ffffff; margin-bottom:8px;">Member Care &amp; Email Agent</div>
           <div>Need help? Open <strong>My Profile → Customer Support</strong></div>
-          <div style="margin-top:4px;">Direct email assistance available 24/7 via our support inbox.</div>
+          <div style="margin-top:6px;">24/7 Email Support Agent: <strong class="mono support-email-display" style="color:#ffffff;">Loading...</strong></div>
         </div>
       </div>
     </footer>
@@ -881,6 +784,7 @@
       <div style="display:flex; align-items:center; gap:9px; font-weight:600;">
         <span style="width:8px; height:8px; border-radius:50%; background:#2e9e5b;"></span>
         <span>ShopCore Support</span>
+        <span class="sku-pill support-email-display" style="margin-left:4px;"></span>
       </div>
       <span class="mono" style="font-size:12px; color:var(--ink-muted);" id="supUserEmail"></span>
     </div>
@@ -889,12 +793,10 @@
       <div class="sup-thread" id="supportThread"></div>
     </div>
 
-    <!-- Bottom Bar: Standard Text Input OR Gemini-Style Inline Frequency Dots Voice Bar -->
     <div class="sup-composer-wrap">
-      <!-- Text Composer -->
-      <form class="sup-composer" id="textComposer" onsubmit="sendSupportMessage(event)">
+      <form class="sup-composer" onsubmit="sendSupportMessage(event)">
         <input id="supportInput" placeholder="Message ShopCore Support..." autocomplete="off" required />
-        <button type="button" class="icon-circle-btn" onclick="startVoiceCall()" title="Speak with ShopCore Support">
+        <button type="button" class="icon-circle-btn" onclick="startVoiceCall()" title="Start Voice Conversation">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="2" width="6" height="12" rx="3"/>
             <path d="M5 10a7 7 0 0 0 14 0"/>
@@ -908,28 +810,20 @@
           </svg>
         </button>
       </form>
-
-      <!-- Gemini-Style Inline Voice Equalizer Bar (Shown When Mic Is Active) -->
-      <div class="gemini-voice-bar" id="geminiVoiceBar">
-        <div class="voice-state-label">
-          <span class="voice-live-dot"></span>
-          <span id="voiceStatusLabel">Listening</span>
-        </div>
-
-        <canvas id="voiceWaveCanvas" width="440" height="40"></canvas>
-
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" class="btn-ghost btn btn-sm" id="voiceInterruptBtn" style="display:none;" onclick="interruptAgent()">Interrupt</button>
-          <button type="button" class="icon-circle-btn send" onclick="endVoiceCall()" title="End Voice Session">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-      </div>
     </div>
   </section>
+
+  <!-- Live Voice Call Overlay -->
+  <div class="voice-overlay" id="voiceOverlay">
+    <div class="mono" style="font-size:11.5px; letter-spacing:0.14em; color:#d8badf; margin-bottom:10px;" id="voiceTimer">00:00 · CONNECTING</div>
+    <canvas id="voiceOrbCanvas" width="240" height="200"></canvas>
+    <h2 style="margin:6px 0 8px; font-size:28px; font-weight:600;" id="voiceHeadline">Listening to you...</h2>
+    <p style="font-size:14px; color:#cbbecf; max-width:460px; margin:0 0 28px;" id="voiceCaption">Speak naturally—I will respond as soon as you pause.</p>
+    <div style="display:flex; gap:12px;">
+      <button type="button" class="btn-ghost btn" onclick="interruptAgent()">Interrupt</button>
+      <button type="button" class="btn" style="background:#9f2d45; border-color:#9f2d45;" onclick="endVoiceCall()">End Voice Call</button>
+    </div>
+  </div>
 
   <script>
     const CATEGORIES = [
@@ -944,11 +838,8 @@
     let sessionId = "sess-" + Math.random().toString(36).slice(2, 9);
     let supportPollTimer = null;
     let lastHistoryCount = -1;
-    let isGeneratingOrSpeaking = false;
 
-    // =========================================================
-    // 1. AUTHENTICATION, SIGN UP & FORGOT PASSWORD
-    // =========================================================
+    // --- 1. AUTHENTICATION, SIGN UP & FORGOT PASSWORD ---
     function switchAuthTab(tab) {
       document.getElementById("authTabsBar").style.display = tab === "forgot" ? "none" : "grid";
       document.getElementById("authTabLogin").classList.toggle("active", tab === "login");
@@ -1066,6 +957,18 @@
       }
     }
 
+    function loadSupportEmailInfo() {
+      fetch("/api/dev/email-status")
+        .then(r => r.json())
+        .then(info => {
+          const addr = info.support_email || "support@shopcore.com";
+          document.querySelectorAll(".support-email-display").forEach(el => {
+            el.textContent = addr;
+          });
+        })
+        .catch(() => {});
+    }
+
     function enterStorefront(user) {
       currentUser = user;
       localStorage.setItem("shopcore_user", JSON.stringify(user));
@@ -1077,6 +980,7 @@
       document.getElementById("pmEmail").textContent = user.email;
       document.getElementById("pmTier").textContent = `${user.tier} Member`;
       document.getElementById("supUserEmail").textContent = user.email;
+      loadSupportEmailInfo();
       initScrollReveals();
       loadProducts();
 
@@ -1110,9 +1014,7 @@
       }
     }
 
-    // =========================================================
-    // 2. SCROLL REVEALS & PROFILE MENU
-    // =========================================================
+    // --- 2. SCROLL REVEALS & PROFILE MENU ---
     function initScrollReveals() {
       const obs = new IntersectionObserver(entries => {
         entries.forEach(en => { if (en.isIntersecting) en.target.classList.add("visible"); });
@@ -1127,9 +1029,7 @@
       if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.remove("open");
     });
 
-    // =========================================================
-    // 3. CATALOG, FILTERS & CART
-    // =========================================================
+    // --- 3. CATALOG, FILTERS & CART ---
     function initCategorySidebar() {
       document.getElementById("categoryList").innerHTML = CATEGORIES.map(c =>
         `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`
@@ -1250,9 +1150,7 @@
       document.getElementById("cartDrawer").classList.remove("open");
     }
 
-    // =========================================================
-    // 4. FULL-SCREEN CUSTOMER SUPPORT + THINKING ANIMATION
-    // =========================================================
+    // --- 4. FULL-SCREEN CUSTOMER SUPPORT (LIVE SYNC WITH DEVELOPER REPLIES) ---
     function openSupportView() {
       closeModals();
       document.getElementById("supportView").classList.add("open");
@@ -1267,52 +1165,8 @@
       document.getElementById("supportView").classList.remove("open");
     }
 
-    function escapeHtml(str) {
-      const div = document.createElement("div");
-      div.textContent = str || "";
-      return div.innerHTML;
-    }
-
-    function scrollFeedBottom() {
-      const feed = document.getElementById("supportFeed");
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    function appendChatMessage(role, text, extraClass = "") {
-      const thread = document.getElementById("supportThread");
-      const row = document.createElement("div");
-      row.className = `msg-row ${role} ${extraClass}`.trim();
-      row.innerHTML = `<div class="msg-bubble"></div>`;
-      row.querySelector(".msg-bubble").textContent = text;
-      thread.appendChild(row);
-      scrollFeedBottom();
-      return row;
-    }
-
-    function showThinkingBubble() {
-      removeThinkingBubble();
-      const thread = document.getElementById("supportThread");
-      const row = document.createElement("div");
-      row.id = "agentThinkingRow";
-      row.className = "msg-row agent";
-      row.innerHTML = `
-        <div class="msg-bubble">
-          <div class="thinking-dots" aria-label="Thinking">
-            <span></span><span></span><span></span>
-          </div>
-        </div>
-      `;
-      thread.appendChild(row);
-      scrollFeedBottom();
-    }
-
-    function removeThinkingBubble() {
-      const existing = document.getElementById("agentThinkingRow");
-      if (existing) existing.remove();
-    }
-
     async function syncCustomerThread() {
-      if (!currentUser || isGeneratingOrSpeaking) return;
+      if (!currentUser) return;
       const res = await fetch(`/api/support/history?user_email=${encodeURIComponent(currentUser.email)}`);
       const data = await res.json();
       if (data.messages.length === lastHistoryCount) return;
@@ -1321,7 +1175,7 @@
       const thread = document.getElementById("supportThread");
       let html = `
         <div class="msg-row agent">
-          <div class="msg-bubble">Welcome to ShopCore Support! I'm here to help with your orders, returns, product questions, or anything else you need. Type below or tap the microphone icon to speak with me live.</div>
+          <div class="msg-bubble">Welcome to ShopCore Support! I'm here to help with your orders, returns, product questions, or anything else you need. Type below or tap the microphone icon to chat by voice.</div>
         </div>
       `;
       for (const m of data.messages) {
@@ -1333,7 +1187,25 @@
         }
       }
       thread.innerHTML = html;
-      scrollFeedBottom();
+      const feed = document.getElementById("supportFeed");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function appendChatMessage(role, text) {
+      const thread = document.getElementById("supportThread");
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+      row.innerHTML = `<div class="msg-bubble"></div>`;
+      row.querySelector(".msg-bubble").textContent = text;
+      thread.appendChild(row);
+      const feed = document.getElementById("supportFeed");
+      feed.scrollTop = feed.scrollHeight;
     }
 
     async function sendSupportMessage(e) {
@@ -1342,18 +1214,14 @@
       const text = input.value.trim();
       if (!text) return;
 
-      isGeneratingOrSpeaking = true;
       appendChatMessage("user", text);
       input.value = "";
       const btn = document.getElementById("sendMsgBtn");
       btn.disabled = true;
 
-      // Show animated 3-dot thinking indicator immediately
-      showThinkingBubble();
-
       const skuMatch = text.match(/\bPRD-\d{3}\b/i);
       try {
-        const res = await fetch("/api/support/query", {
+        await fetch("/api/support/query", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1364,198 +1232,96 @@
             product_id: skuMatch ? skuMatch[0].toUpperCase() : null,
           }),
         });
-        const data = await res.json();
-        removeThinkingBubble();
-
-        // Stream reply word-by-word smoothly in chat too
-        const agentRow = appendChatMessage("agent", "");
-        const bubble = agentRow.querySelector(".msg-bubble");
-        await streamWordsIntoBubble(bubble, data.reply || "I'm here to help!");
-        lastHistoryCount += 1;
+        lastHistoryCount = -1;
+        await syncCustomerThread();
       } catch {
-        removeThinkingBubble();
         appendChatMessage("agent", "Unable to reach ShopCore Support right now. Please try again in a moment.");
       } finally {
-        isGeneratingOrSpeaking = false;
         btn.disabled = false;
         input.focus();
       }
     }
 
-    function streamWordsIntoBubble(bubbleEl, fullText, durationMs = 0) {
-      return new Promise(resolve => {
-        const words = fullText.split(/(\s+)/);
-        const totalTokens = words.length;
-        if (!totalTokens) {
-          bubbleEl.textContent = fullText;
-          resolve();
-          return;
+    // --- 5. AUDIO-REACTIVE HALFTONE ORB & LIVE VOICEBOT ---
+    const orbCanvas = document.getElementById("voiceOrbCanvas");
+    const orbCtx = orbCanvas.getContext("2d");
+    let orbAmplitude = 0, orbMode = "idle", orbPhase = 0;
+
+    function renderVoiceOrb() {
+      const w = orbCanvas.width, h = orbCanvas.height, cx = w / 2, cy = h / 2;
+      orbPhase += orbMode === "thinking" ? 0.09 : 0.03;
+
+      if (orbAmplitude > 0.04) {
+        const shake = orbAmplitude * 8;
+        const dx = (Math.random() - 0.5) * 2 * shake;
+        const dy = (Math.random() - 0.5) * 2 * shake;
+        orbCanvas.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 + orbAmplitude * 0.1).toFixed(3)})`;
+      } else {
+        orbCanvas.style.transform = "translate(0px, 0px) scale(1)";
+      }
+
+      orbCtx.clearRect(0, 0, w, h);
+      orbCtx.save();
+      orbCtx.translate(cx, cy);
+      orbCtx.rotate(-0.22);
+      orbCtx.strokeStyle = "rgba(229, 200, 236, 0.28)";
+      orbCtx.lineWidth = 1.2;
+      orbCtx.beginPath();
+      orbCtx.ellipse(0, 0, 96 + orbAmplitude * 12, 24 + orbAmplitude * 5, 0, 0, Math.PI * 2);
+      orbCtx.stroke();
+      orbCtx.fillStyle = "#ffffff";
+      orbCtx.beginPath();
+      orbCtx.arc(Math.cos(orbPhase) * (96 + orbAmplitude * 12), Math.sin(orbPhase) * (24 + orbAmplitude * 5), 3.2 + orbAmplitude * 1.5, 0, Math.PI * 2);
+      orbCtx.fill();
+      orbCtx.restore();
+
+      const baseR = 62 + orbAmplitude * 12;
+      for (let y = -76; y <= 76; y += 6) {
+        for (let x = -76; x <= 76; x += 6) {
+          const d = Math.sqrt(x * x + y * y);
+          if (d <= baseR) {
+            const light = Math.max(0.14, 0.75 - (x / baseR) * 0.42 - (y / baseR) * 0.42);
+            const ripple = Math.sin(d * 0.22 - orbPhase * 2.6) * orbAmplitude * 1.8;
+            orbCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, light + orbAmplitude * 0.35)})`;
+            orbCtx.beginPath();
+            orbCtx.arc(cx + x, cy + y, Math.max(0.7, light * 2.6 + ripple), 0, Math.PI * 2);
+            orbCtx.fill();
+          }
         }
-        const intervalMs = durationMs > 0
-          ? Math.max(18, Math.min(85, Math.floor((durationMs * 0.92) / totalTokens)))
-          : 22;
-
-        let i = 0;
-        const timer = setInterval(() => {
-          if (i >= totalTokens) {
-            clearInterval(timer);
-            bubbleEl.textContent = fullText;
-            scrollFeedBottom();
-            resolve();
-            return;
-          }
-          bubbleEl.textContent += words[i];
-          i++;
-          scrollFeedBottom();
-        }, intervalMs);
-      });
-    }
-
-    // =========================================================
-    // 5. GEMINI-STYLE INLINE DOTS/BARS VOICE WAVEFORM + LIVE SYNC
-    // =========================================================
-    const waveCanvas = document.getElementById("voiceWaveCanvas");
-    const waveCtx = waveCanvas.getContext("2d");
-    const DOT_COUNT = 28;
-    const dotHeights = new Array(DOT_COUNT).fill(5);
-    let activeAnalyser = null;
-    let voicePhase = "idle"; // idle | listening | thinking | speaking
-    let waveTick = 0;
-
-    function renderGeminiVoiceDots() {
-      const w = waveCanvas.width;
-      const h = waveCanvas.height;
-      const centerY = h / 2;
-      waveTick += 0.14;
-
-      let freqBins = null;
-      if (activeAnalyser && (voicePhase === "listening" || voicePhase === "speaking")) {
-        freqBins = new Uint8Array(activeAnalyser.frequencyBinCount);
-        activeAnalyser.getByteFrequencyData(freqBins);
       }
-
-      waveCtx.clearRect(0, 0, w, h);
-      const spacing = w / (DOT_COUNT + 1);
-
-      for (let i = 0; i < DOT_COUNT; i++) {
-        const x = spacing * (i + 1);
-        // Symmetric frequency index so center dots react strongest like Gemini's waveform
-        const distFromCenter = Math.abs(i - (DOT_COUNT - 1) / 2) / ((DOT_COUNT - 1) / 2);
-        const envelope = 1 - distFromCenter * 0.62;
-
-        let targetH = 5;
-        if (voicePhase === "thinking") {
-          targetH = 6 + Math.abs(Math.sin(waveTick * 1.4 - i * 0.35)) * 12 * envelope;
-        } else if (freqBins) {
-          const binIdx = Math.min(freqBins.length - 1, Math.floor(distFromCenter * 26) + 2);
-          const energy = freqBins[binIdx] / 255;
-          targetH = 5 + energy * 30 * envelope;
-        } else {
-          targetH = 5 + Math.abs(Math.sin(waveTick * 0.5 + i * 0.25)) * 2.5;
-        }
-
-        // Smooth interpolation for fluid Gemini-like bar/dot motion
-        dotHeights[i] += (targetH - dotHeights[i]) * 0.34;
-        const barH = Math.max(5, dotHeights[i]);
-        const radius = 2.6;
-
-        // Gradient from deep plum to soft lavender-pink
-        waveCtx.fillStyle = voicePhase === "speaking" ? "#6b4372" : "#3b2344";
-        waveCtx.beginPath();
-        waveCtx.roundRect(x - radius, centerY - barH / 2, radius * 2, barH, radius);
-        waveCtx.fill();
-      }
-
-      requestAnimationFrame(renderGeminiVoiceDots);
+      requestAnimationFrame(renderVoiceOrb);
     }
-    renderGeminiVoiceDots();
+    renderVoiceOrb();
 
-    // Live SpeechRecognition for instant word-by-word user transcript while talking
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let liveDraftRow = null;
-    let liveTranscriptText = "";
-
-    function startLiveSpeechPreview() {
-      liveTranscriptText = "";
-      if (liveDraftRow) { liveDraftRow.remove(); liveDraftRow = null; }
-      if (!SpeechRec) return;
-
-      try {
-        recognition = new SpeechRec();
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.lang = "en-US";
-
-        recognition.onresult = event => {
-          let combined = "";
-          for (let i = 0; i < event.results.length; i++) {
-            combined += event.results[i][0].transcript;
-          }
-          liveTranscriptText = combined.trim();
-          if (liveTranscriptText) {
-            if (!liveDraftRow) {
-              liveDraftRow = appendChatMessage("user", liveTranscriptText, "live-draft");
-            } else {
-              liveDraftRow.querySelector(".msg-bubble").textContent = liveTranscriptText;
-              scrollFeedBottom();
-            }
-          }
-        };
-        recognition.onerror = () => {};
-        recognition.start();
-      } catch {}
-    }
-
-    function stopLiveSpeechPreview() {
-      if (recognition) {
-        try { recognition.stop(); } catch {}
-        recognition = null;
-      }
-    }
-
-    let callActive = false;
-    let micStream = null;
-    let audioCtx = null;
-    let micAnalyser = null;
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let currentAgentAudio = null;
-    let vadFrameId = null;
-
-    function setVoiceUiState(phase, labelText) {
-      voicePhase = phase;
-      document.getElementById("voiceStatusLabel").textContent = labelText;
-      document.getElementById("voiceInterruptBtn").style.display = phase === "speaking" ? "inline-flex" : "none";
-    }
+    let callActive = false, micStream = null, audioCtx = null, micAnalyser = null;
+    let mediaRecorder = null, audioChunks = [], currentAgentAudio = null, vadFrameId = null, timerId = null, secondsElapsed = 0;
 
     async function startVoiceCall() {
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch {
-        alert("Microphone permission is required for live voice support.");
-        return;
-      }
+      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { alert("Microphone permission is required for live voice support."); return; }
 
-      callActive = true;
-      isGeneratingOrSpeaking = true;
-      document.getElementById("textComposer").style.display = "none";
-      document.getElementById("geminiVoiceBar").classList.add("open");
+      callActive = true; secondsElapsed = 0;
+      document.getElementById("voiceOverlay").classList.add("open");
+      timerId = setInterval(() => {
+        secondsElapsed++;
+        const mm = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
+        const ss = String(secondsElapsed % 60).padStart(2, "0");
+        document.getElementById("voiceTimer").textContent = `${mm}:${ss} · ${orbMode.toUpperCase()}`;
+      }, 1000);
 
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const src = audioCtx.createMediaStreamSource(micStream);
       micAnalyser = audioCtx.createAnalyser();
-      micAnalyser.fftSize = 128;
+      micAnalyser.fftSize = 256;
       src.connect(micAnalyser);
-
       listenUserTurn();
     }
 
     function listenUserTurn() {
       if (!callActive || !micStream) return;
-      activeAnalyser = micAnalyser;
-      setVoiceUiState("listening", "Listening...");
-      startLiveSpeechPreview();
+      orbMode = "listening";
+      document.getElementById("voiceHeadline").textContent = "Listening to you...";
+      document.getElementById("voiceCaption").textContent = "Speak naturally—I will respond as soon as you pause.";
 
       audioChunks = [];
       mediaRecorder = new MediaRecorder(micStream);
@@ -1564,45 +1330,32 @@
       mediaRecorder.start();
 
       const freq = new Uint8Array(micAnalyser.frequencyBinCount);
-      let spoke = false;
-      let silenceStart = null;
-
-      function monitorMicVad() {
+      let spoke = false, silenceStart = null;
+      function trackMic() {
         if (!callActive || !mediaRecorder || mediaRecorder.state !== "recording") return;
         micAnalyser.getByteFrequencyData(freq);
         const avg = freq.reduce((a, b) => a + b, 0) / freq.length;
-
-        if (avg > 14) {
-          spoke = true;
-          silenceStart = null;
-        } else if (spoke) {
+        orbAmplitude = Math.min(1, avg / 52);
+        if (avg > 15) { spoke = true; silenceStart = null; }
+        else if (spoke) {
           if (!silenceStart) silenceStart = Date.now();
-          if (Date.now() - silenceStart > 1300) {
-            mediaRecorder.stop();
-            return;
-          }
+          if (Date.now() - silenceStart > 1400) { mediaRecorder.stop(); return; }
         }
-        vadFrameId = requestAnimationFrame(monitorMicVad);
+        vadFrameId = requestAnimationFrame(trackMic);
       }
-      monitorMicVad();
+      trackMic();
     }
 
     async function processUserTurn() {
       cancelAnimationFrame(vadFrameId);
-      stopLiveSpeechPreview();
+      orbAmplitude = 0.22;
       if (!callActive) return;
 
       const blob = new Blob(audioChunks, { type: "audio/webm" });
-      if (blob.size < 1400) {
-        if (liveDraftRow) { liveDraftRow.remove(); liveDraftRow = null; }
-        listenUserTurn();
-        return;
-      }
+      if (blob.size < 1500) { listenUserTurn(); return; }
 
-      activeAnalyser = null;
-      setVoiceUiState("thinking", "Thinking...");
-      showThinkingBubble();
-
+      orbMode = "thinking";
+      document.getElementById("voiceHeadline").textContent = "Thinking...";
       const form = new FormData();
       form.append("audio", blob, "turn.webm");
       form.append("session_id", sessionId);
@@ -1611,101 +1364,56 @@
       try {
         const res = await fetch("/api/support/voice-turn", { method: "POST", body: form });
         const data = await res.json();
-        removeThinkingBubble();
-
         if (!callActive) return;
-        if (data.skipped) {
-          if (liveDraftRow) { liveDraftRow.remove(); liveDraftRow = null; }
-          listenUserTurn();
-          return;
-        }
+        if (data.skipped) { listenUserTurn(); return; }
 
-        // Finalize user's live speech bubble with accurate Whisper transcript
-        if (liveDraftRow) {
-          liveDraftRow.classList.remove("live-draft");
-          liveDraftRow.querySelector(".msg-bubble").textContent = data.transcript;
-          liveDraftRow = null;
-        } else {
-          appendChatMessage("user", data.transcript);
-        }
+        lastHistoryCount = -1;
+        await syncCustomerThread();
 
-        // Create empty agent bubble and synchronize word-by-word text reveal with spoken audio!
-        const agentRow = appendChatMessage("agent", "");
-        const agentBubble = agentRow.querySelector(".msg-bubble");
+        orbMode = "speaking";
+        document.getElementById("voiceHeadline").textContent = "ShopCore Support speaking...";
+        document.getElementById("voiceCaption").textContent = data.reply;
 
         currentAgentAudio = new Audio("data:audio/mp3;base64," + data.audio_base64);
         const agentSrc = audioCtx.createMediaElementSource(currentAgentAudio);
         const agentAnalyser = audioCtx.createAnalyser();
-        agentAnalyser.fftSize = 128;
+        agentAnalyser.fftSize = 256;
         agentSrc.connect(agentAnalyser);
         agentAnalyser.connect(audioCtx.destination);
 
-        activeAnalyser = agentAnalyser;
-        setVoiceUiState("speaking", "Speaking...");
-
-        let wordTimer = null;
-        currentAgentAudio.onloadedmetadata = () => {
-          const audioMs = (currentAgentAudio.duration || 3) * 1000;
-          const tokens = data.reply.split(/(\s+)/);
-          const stepMs = Math.max(24, Math.min(95, Math.floor((audioMs * 0.90) / Math.max(1, tokens.length))));
-          let idx = 0;
-          wordTimer = setInterval(() => {
-            if (!currentAgentAudio || idx >= tokens.length) {
-              clearInterval(wordTimer);
-              agentBubble.textContent = data.reply;
-              scrollFeedBottom();
-              return;
-            }
-            agentBubble.textContent += tokens[idx];
-            idx++;
-            scrollFeedBottom();
-          }, stepMs);
-        };
-
-        currentAgentAudio.onended = () => {
-          if (wordTimer) clearInterval(wordTimer);
-          agentBubble.textContent = data.reply;
-          scrollFeedBottom();
-          currentAgentAudio = null;
-          activeAnalyser = null;
-          lastHistoryCount += 1;
-          if (callActive) listenUserTurn();
-        };
-
+        const outFreq = new Uint8Array(agentAnalyser.frequencyBinCount);
+        function trackAgent() {
+          if (!currentAgentAudio || currentAgentAudio.paused) return;
+          agentAnalyser.getByteFrequencyData(outFreq);
+          const avg = outFreq.reduce((a, b) => a + b, 0) / outFreq.length;
+          orbAmplitude = Math.min(1, avg / 48);
+          requestAnimationFrame(trackAgent);
+        }
+        currentAgentAudio.onplay = trackAgent;
+        currentAgentAudio.onended = () => { currentAgentAudio = null; orbAmplitude = 0; if (callActive) listenUserTurn(); };
         await currentAgentAudio.play();
       } catch {
-        removeThinkingBubble();
-        if (callActive) setTimeout(listenUserTurn, 900);
+        orbAmplitude = 0;
+        if (callActive) setTimeout(listenUserTurn, 1000);
       }
     }
 
     function interruptAgent() {
-      if (currentAgentAudio) {
-        currentAgentAudio.pause();
-        currentAgentAudio = null;
-      }
-      activeAnalyser = null;
+      if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
+      orbAmplitude = 0;
       if (callActive) listenUserTurn();
     }
 
     function endVoiceCall() {
       callActive = false;
-      isGeneratingOrSpeaking = false;
+      clearInterval(timerId);
       cancelAnimationFrame(vadFrameId);
-      stopLiveSpeechPreview();
-      removeThinkingBubble();
-      if (liveDraftRow) { liveDraftRow.remove(); liveDraftRow = null; }
       if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.onstop = null;
-        mediaRecorder.stop();
-      }
+      if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.onstop = null; mediaRecorder.stop(); }
       if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
       if (audioCtx) { audioCtx.close(); audioCtx = null; }
-      activeAnalyser = null;
-      voicePhase = "idle";
-      document.getElementById("geminiVoiceBar").classList.remove("open");
-      document.getElementById("textComposer").style.display = "flex";
+      orbMode = "idle"; orbAmplitude = 0;
+      document.getElementById("voiceOverlay").classList.remove("open");
     }
 
     initCategorySidebar();
