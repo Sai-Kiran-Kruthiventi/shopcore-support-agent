@@ -88,6 +88,18 @@
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.38); opacity: 0.6; }
+    }
+    @keyframes thinkingBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.32; }
+    }
+    @keyframes thinkingDotBounce {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.4; }
+      40% { transform: scale(1.15); opacity: 1; }
+    }
     .reveal {
       opacity: 0;
       transform: translateY(26px);
@@ -398,7 +410,7 @@
     .drawer.open { display: flex; }
 
     /* =======================================================
-       3. FULL-SCREEN CUSTOMER SUPPORT VIEW
+       3. FULL-SCREEN CUSTOMER SUPPORT (LEFT CHAT HISTORY + LIVE CHAT)
        ======================================================= */
     #supportView {
       position: fixed;
@@ -412,7 +424,80 @@
       flex-direction: column;
     }
     #supportView.open { display: flex; }
-    .sup-header { height: 68px; padding: 0 28px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .sup-header {
+      height: 68px;
+      padding: 0 28px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sup-workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 0;
+    }
+    .sup-sidebar {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      min-height: 0;
+    }
+    .sup-history-list {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-hist-item {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .chat-hist-item:hover {
+      background: var(--surface-soft);
+    }
+    .chat-hist-item.active {
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+    .chat-hist-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--plum-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-hist-meta {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+    .sup-main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
     .sup-feed { flex: 1; overflow-y: auto; padding: 32px 24px 120px; }
     .sup-thread { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
     .msg-row { display: flex; width: 100%; }
@@ -421,6 +506,40 @@
     .msg-bubble { max-width: 76%; padding: 14px 18px; border-radius: 20px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; animation: fadeUp 0.22s ease; }
     .msg-row.agent .msg-bubble { background: #ffffff; color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 6px; box-shadow: 0 6px 20px rgba(36, 22, 43, 0.05); }
     .msg-row.user .msg-bubble { background: var(--plum); color: #ffffff; border-bottom-right-radius: 6px; box-shadow: 0 8px 24px rgba(59, 35, 68, 0.18); }
+
+    /* Blinking Thinking Indicator Bubble */
+    .thinking-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 13px 18px;
+      border-radius: 20px;
+      border-bottom-left-radius: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(59, 35, 68, 0.07);
+      animation: fadeUp 0.2s ease;
+    }
+    .thinking-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .thinking-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--plum-mid);
+      animation: thinkingDotBounce 1.3s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
+    .thinking-text {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--plum);
+      animation: thinkingBlink 1.5s infinite ease-in-out;
+    }
 
     .sup-composer-wrap { padding: 16px 24px 26px; background: linear-gradient(180deg, rgba(250, 248, 251, 0) 0%, #faf8fb 35%); }
     .sup-composer {
@@ -448,26 +567,78 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
     .icon-circle-btn:hover { background: #e8dfee; }
     .icon-circle-btn.send { background: var(--plum); color: #ffffff; border-color: var(--plum); }
     .icon-circle-btn.send:hover { background: var(--plum-deep); }
 
-    .voice-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 105;
-      background: radial-gradient(circle at 50% 42%, #35203f 0%, #160e1a 78%);
-      color: #ffffff;
+    /* Hands-Free Live Voice Bottom Pill (No Manual Send Button) */
+    .live-voice-bar {
+      max-width: 820px;
+      margin: 0 auto;
       display: none;
-      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(135deg, #24162b 0%, #3b2344 55%, #4d2c59 100%);
+      color: #ffffff;
+      border: 1px solid rgba(229, 200, 236, 0.35);
+      border-radius: 999px;
+      padding: 10px 12px 10px 22px;
+      box-shadow: 0 18px 44px rgba(36, 22, 43, 0.24);
+      animation: fadeUp 0.25s ease;
+    }
+    .live-voice-bar.open { display: flex; }
+    .live-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 170px;
+    }
+    .live-voice-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e5c8ec;
+      box-shadow: 0 0 14px #e5c8ec;
+      animation: pulseDot 1.35s ease-in-out infinite;
+    }
+    .live-voice-dot.paused {
+      animation: none;
+      opacity: 0.45;
+      box-shadow: none;
+    }
+    #liveVoiceCanvas {
+      display: block;
+      flex: 1;
+      max-width: 340px;
+      height: 38px;
+    }
+    .live-voice-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .voice-ctrl-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 24px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
     }
-    .voice-overlay.open { display: flex; }
-    #voiceOrbCanvas { display: block; margin-bottom: 18px; will-change: transform; }
+    .voice-ctrl-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .voice-ctrl-btn.end {
+      background: #9f2d45;
+      border-color: #9f2d45;
+    }
+    .voice-ctrl-btn.end:hover { background: #832237; }
 
     @media (max-width: 960px) {
       #authPage { grid-template-columns: 1fr; }
@@ -476,6 +647,9 @@
       .hero-showcase { grid-template-columns: repeat(2, 1fr); }
       .ethos-grid, .store-grid { grid-template-columns: 1fr; }
       .filter-panel { position: static; }
+      .sup-workspace { grid-template-columns: 1fr; }
+      .sup-sidebar { display: none; }
+      .live-voice-bar { border-radius: 24px; padding: 12px 16px; }
     }
   </style>
 </head>
@@ -676,7 +850,7 @@
         <div class="ethos-card">
           <div class="sku-pill">03 · CONCIERGE &amp; EMAIL AGENT</div>
           <h3 style="margin:16px 0 8px; font-size:20px;">Instant Resolution</h3>
-          <p style="font-size:14px; color:var(--ink-muted); margin:0 0 12px;">Reach ShopCore Support anytime from <strong>My Profile → Customer Support</strong> via text or voice—or email our 24/7 AI support desk directly for automated case resolution:</p>
+          <p style="font-size:14px; color:var(--ink-muted); margin:0 0 12px;">Reach ShopCore Support anytime from <strong>My Profile → Customer Support</strong> via live chat or hands-free voice—or email our separate 24/7 email support desk directly:</p>
           <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:var(--surface-soft); border:1px solid var(--border-strong);">
             <span class="mono support-email-display" style="font-size:12px; color:var(--plum-deep); font-weight:600;">Loading support email...</span>
           </div>
@@ -776,7 +950,7 @@
   </aside>
 
   <!-- ========================================================
-       3. FULL-SCREEN CUSTOMER SUPPORT INTERFACE
+       3. FULL-SCREEN CUSTOMER SUPPORT (CHAT HISTORY SIDEBAR + LIVE CHAT)
        ======================================================== -->
   <section id="supportView">
     <div class="sup-header">
@@ -784,46 +958,79 @@
       <div style="display:flex; align-items:center; gap:9px; font-weight:600;">
         <span style="width:8px; height:8px; border-radius:50%; background:#2e9e5b;"></span>
         <span>ShopCore Support</span>
-        <span class="sku-pill support-email-display" style="margin-left:4px;"></span>
+        <span class="sku-pill" id="activeChatLabel">New Chat</span>
       </div>
       <span class="mono" style="font-size:12px; color:var(--ink-muted);" id="supUserEmail"></span>
     </div>
 
-    <div class="sup-feed" id="supportFeed">
-      <div class="sup-thread" id="supportThread"></div>
-    </div>
+    <div class="sup-workspace">
+      <!-- Left Sidebar: Previous Chat & Voice Histories -->
+      <aside class="sup-sidebar">
+        <button type="button" class="btn btn-sm" style="width:100%;" onclick="startNewChatSession()">+ New Chat</button>
+        <div class="mono" style="font-size:10.5px; color:var(--ink-muted); letter-spacing:0.08em; text-transform:uppercase; margin:16px 4px 0;">
+          Chat History
+        </div>
+        <div class="sup-history-list" id="chatHistoryList">
+          <div style="padding:14px 8px; font-size:12.5px; color:var(--ink-muted);">No previous chats yet.</div>
+        </div>
+      </aside>
 
-    <div class="sup-composer-wrap">
-      <form class="sup-composer" onsubmit="sendSupportMessage(event)">
-        <input id="supportInput" placeholder="Message ShopCore Support..." autocomplete="off" required />
-        <button type="button" class="icon-circle-btn" onclick="startVoiceCall()" title="Start Voice Conversation">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="2" width="6" height="12" rx="3"/>
-            <path d="M5 10a7 7 0 0 0 14 0"/>
-            <line x1="12" y1="17" x2="12" y2="22"/>
-          </svg>
-        </button>
-        <button type="submit" class="icon-circle-btn send" id="sendMsgBtn" title="Send Message">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5"/>
-            <polyline points="5 12 12 5 19 12"/>
-          </svg>
-        </button>
-      </form>
+      <!-- Right Main Thread & Composer -->
+      <div class="sup-main">
+        <div class="sup-feed" id="supportFeed">
+          <div class="sup-thread" id="supportThread"></div>
+        </div>
+
+        <div class="sup-composer-wrap">
+          <!-- Standard Text Composer -->
+          <form class="sup-composer" id="textComposerForm" onsubmit="sendSupportMessage(event)">
+            <input id="supportInput" placeholder="Message ShopCore Support..." autocomplete="off" required />
+            <button type="button" class="icon-circle-btn" onclick="startVoiceCall()" title="Start Live Voice Conversation">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="22"/>
+              </svg>
+            </button>
+            <button type="submit" class="icon-circle-btn send" id="sendMsgBtn" title="Send Message">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"/>
+                <polyline points="5 12 12 5 19 12"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- Hands-Free Live Voice Bar (Automatic Turn Detection — No Manual Send) -->
+          <div class="live-voice-bar" id="liveVoiceBar">
+            <div class="live-status-pill">
+              <span class="live-voice-dot" id="liveVoiceDot"></span>
+              <div>
+                <div style="font-size:13px; font-weight:600; line-height:1.2;" id="voiceHeadline">Listening...</div>
+                <div class="mono" style="font-size:10.5px; color:#d8badf;" id="voiceTimer">00:00 · LIVE</div>
+              </div>
+            </div>
+
+            <canvas id="liveVoiceCanvas" width="340" height="38"></canvas>
+
+            <div class="live-voice-actions">
+              <button type="button" class="voice-ctrl-btn" id="voicePauseBtn" onclick="toggleVoicePause()" title="Pause or Resume Microphone">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="4" width="4" height="16"/>
+                  <rect x="14" y="4" width="4" height="16"/>
+                </svg>
+              </button>
+              <button type="button" class="voice-ctrl-btn end" onclick="endVoiceCall()" title="End Live Voice">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
-
-  <!-- Live Voice Call Overlay -->
-  <div class="voice-overlay" id="voiceOverlay">
-    <div class="mono" style="font-size:11.5px; letter-spacing:0.14em; color:#d8badf; margin-bottom:10px;" id="voiceTimer">00:00 · CONNECTING</div>
-    <canvas id="voiceOrbCanvas" width="240" height="200"></canvas>
-    <h2 style="margin:6px 0 8px; font-size:28px; font-weight:600;" id="voiceHeadline">Listening to you...</h2>
-    <p style="font-size:14px; color:#cbbecf; max-width:460px; margin:0 0 28px;" id="voiceCaption">Speak naturally—I will respond as soon as you pause.</p>
-    <div style="display:flex; gap:12px;">
-      <button type="button" class="btn-ghost btn" onclick="interruptAgent()">Interrupt</button>
-      <button type="button" class="btn" style="background:#9f2d45; border-color:#9f2d45;" onclick="endVoiceCall()">End Voice Call</button>
-    </div>
-  </div>
 
   <script>
     const CATEGORIES = [
@@ -831,13 +1038,23 @@
       "Home & Kitchen", "Fashion & Apparel", "Fitness & Sports",
       "Books & Stationery", "Smart Home & Lighting"
     ];
+    const THINKING_PHRASES = [
+      "Searching ShopCore catalog & specifications...",
+      "Checking your order & membership details...",
+      "Reviewing ShopCore return & warranty policies...",
+      "Verifying live inventory & dispatch status...",
+      "Composing your ShopCore Support response..."
+    ];
+
     let activeCategory = "All";
     let allProductsCache = [];
     let currentUser = null;
     let cart = [];
-    let sessionId = "sess-" + Math.random().toString(36).slice(2, 9);
+    let sessionId = "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     let supportPollTimer = null;
     let lastHistoryCount = -1;
+    let isAgentThinking = false;
+    let thinkingCycleTimer = null;
 
     // --- 1. AUTHENTICATION, SIGN UP & FORGOT PASSWORD ---
     function switchAuthTab(tab) {
@@ -972,7 +1189,6 @@
     function enterStorefront(user) {
       currentUser = user;
       localStorage.setItem("shopcore_user", JSON.stringify(user));
-      sessionId = "sess-" + Math.random().toString(36).slice(2, 9);
       document.getElementById("authPage").classList.add("hidden");
       document.getElementById("storeApp").classList.remove("hidden");
       document.getElementById("profileTrigger").textContent = `${user.name.split(" ")[0]} ▾`;
@@ -1150,45 +1366,137 @@
       document.getElementById("cartDrawer").classList.remove("open");
     }
 
-    // --- 4. FULL-SCREEN CUSTOMER SUPPORT (LIVE SYNC WITH DEVELOPER REPLIES) ---
+    // --- 4. FULL-SCREEN CUSTOMER SUPPORT (NEW CHAT ON OPEN + LEFT HISTORY + THINKING INDICATOR) ---
+    function getWelcomeHtml() {
+      const firstName = currentUser && currentUser.name ? `, ${escapeHtml(currentUser.name.split(" ")[0])}` : "";
+      return `
+        <div class="msg-row agent">
+          <div class="msg-bubble">Welcome to ShopCore Support${firstName}! How can I help you today?</div>
+        </div>
+      `;
+    }
+
+    function startNewChatSession() {
+      if (callActive) endVoiceCall();
+      hideThinkingIndicator();
+      sessionId = "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      lastHistoryCount = 0;
+      document.getElementById("activeChatLabel").textContent = "New Chat";
+      document.getElementById("supportThread").innerHTML = getWelcomeHtml();
+      document.getElementById("supportInput").value = "";
+      document.getElementById("supportInput").focus();
+      loadChatSessionsSidebar();
+    }
+
+    function selectChatSession(targetSessionId, title) {
+      if (callActive) endVoiceCall();
+      hideThinkingIndicator();
+      sessionId = targetSessionId;
+      lastHistoryCount = -1;
+      document.getElementById("activeChatLabel").textContent = title || "Past Chat";
+      syncCustomerThread();
+      loadChatSessionsSidebar();
+    }
+
+    async function loadChatSessionsSidebar() {
+      if (!currentUser) return;
+      try {
+        const res = await fetch(`/api/support/sessions?user_email=${encodeURIComponent(currentUser.email)}`);
+        const data = await res.json();
+        const list = document.getElementById("chatHistoryList");
+        const sessions = data.sessions || [];
+        if (!sessions.length) {
+          list.innerHTML = `<div style="padding:14px 8px; font-size:12.5px; color:var(--ink-muted);">No previous chats yet.</div>`;
+          return;
+        }
+        list.innerHTML = sessions.map(s => `
+          <button type="button" class="chat-hist-item ${s.session_id === sessionId ? "active" : ""}"
+                  onclick="selectChatSession('${escapeHtml(s.session_id)}', '${escapeHtml(s.title).replace(/'/g, "\\'")}')">
+            <div class="chat-hist-title">${escapeHtml(s.title)}</div>
+            <div class="chat-hist-meta">
+              <span>${escapeHtml(s.channel)}</span>
+              <span>${s.turn_count} turn${s.turn_count === 1 ? "" : "s"}</span>
+            </div>
+          </button>
+        `).join("");
+      } catch {}
+    }
+
     function openSupportView() {
       closeModals();
       document.getElementById("supportView").classList.add("open");
-      document.getElementById("supportInput").focus();
-      lastHistoryCount = -1;
-      syncCustomerThread();
+      // Always start a brand new chat whenever Customer Support is opened
+      startNewChatSession();
+      if (supportPollTimer) clearInterval(supportPollTimer);
       supportPollTimer = setInterval(syncCustomerThread, 3500);
     }
+
     function closeSupportView() {
       if (callActive) endVoiceCall();
+      hideThinkingIndicator();
       if (supportPollTimer) { clearInterval(supportPollTimer); supportPollTimer = null; }
       document.getElementById("supportView").classList.remove("open");
     }
 
-    async function syncCustomerThread() {
-      if (!currentUser) return;
-      const res = await fetch(`/api/support/history?user_email=${encodeURIComponent(currentUser.email)}`);
-      const data = await res.json();
-      if (data.messages.length === lastHistoryCount) return;
-      lastHistoryCount = data.messages.length;
-
+    function showThinkingIndicator() {
+      hideThinkingIndicator();
+      isAgentThinking = true;
       const thread = document.getElementById("supportThread");
-      let html = `
-        <div class="msg-row agent">
-          <div class="msg-bubble">Welcome to ShopCore Support! I'm here to help with your orders, returns, product questions, or anything else you need. Type below or tap the microphone icon to chat by voice.</div>
+      const row = document.createElement("div");
+      row.id = "thinkingRow";
+      row.className = "msg-row agent";
+      let idx = 0;
+      row.innerHTML = `
+        <div class="thinking-bubble">
+          <div class="thinking-dots"><span></span><span></span><span></span></div>
+          <span class="thinking-text" id="thinkingPhraseText">${THINKING_PHRASES[0]}</span>
         </div>
       `;
-      for (const m of data.messages) {
-        if (m.query) {
-          html += `<div class="msg-row user"><div class="msg-bubble">${escapeHtml(m.query)}</div></div>`;
-        }
-        if (m.reply) {
-          html += `<div class="msg-row agent"><div class="msg-bubble">${escapeHtml(m.reply)}</div></div>`;
-        }
-      }
-      thread.innerHTML = html;
+      thread.appendChild(row);
       const feed = document.getElementById("supportFeed");
       feed.scrollTop = feed.scrollHeight;
+
+      thinkingCycleTimer = setInterval(() => {
+        idx = (idx + 1) % THINKING_PHRASES.length;
+        const el = document.getElementById("thinkingPhraseText");
+        if (el) el.textContent = THINKING_PHRASES[idx];
+      }, 1800);
+    }
+
+    function hideThinkingIndicator() {
+      isAgentThinking = false;
+      if (thinkingCycleTimer) {
+        clearInterval(thinkingCycleTimer);
+        thinkingCycleTimer = null;
+      }
+      const existing = document.getElementById("thinkingRow");
+      if (existing) existing.remove();
+    }
+
+    async function syncCustomerThread() {
+      if (!currentUser || isAgentThinking) return;
+      try {
+        const res = await fetch(
+          `/api/support/history?user_email=${encodeURIComponent(currentUser.email)}&session_id=${encodeURIComponent(sessionId)}&exclude_email=true`
+        );
+        const data = await res.json();
+        if (data.messages.length === lastHistoryCount) return;
+        lastHistoryCount = data.messages.length;
+
+        const thread = document.getElementById("supportThread");
+        let html = getWelcomeHtml();
+        for (const m of data.messages) {
+          if (m.query) {
+            html += `<div class="msg-row user"><div class="msg-bubble">${escapeHtml(m.query)}</div></div>`;
+          }
+          if (m.reply) {
+            html += `<div class="msg-row agent"><div class="msg-bubble">${escapeHtml(m.reply)}</div></div>`;
+          }
+        }
+        thread.innerHTML = html;
+        const feed = document.getElementById("supportFeed");
+        feed.scrollTop = feed.scrollHeight;
+      } catch {}
     }
 
     function escapeHtml(str) {
@@ -1214,10 +1522,15 @@
       const text = input.value.trim();
       if (!text) return;
 
+      if (document.getElementById("activeChatLabel").textContent === "New Chat") {
+        document.getElementById("activeChatLabel").textContent = text.slice(0, 32) + (text.length > 32 ? "..." : "");
+      }
+
       appendChatMessage("user", text);
       input.value = "";
       const btn = document.getElementById("sendMsgBtn");
       btn.disabled = true;
+      showThinkingIndicator();
 
       const skuMatch = text.match(/\bPRD-\d{3}\b/i);
       try {
@@ -1232,9 +1545,12 @@
             product_id: skuMatch ? skuMatch[0].toUpperCase() : null,
           }),
         });
+        hideThinkingIndicator();
         lastHistoryCount = -1;
         await syncCustomerThread();
+        loadChatSessionsSidebar();
       } catch {
+        hideThinkingIndicator();
         appendChatMessage("agent", "Unable to reach ShopCore Support right now. Please try again in a moment.");
       } finally {
         btn.disabled = false;
@@ -1242,105 +1558,199 @@
       }
     }
 
-    // --- 5. AUDIO-REACTIVE HALFTONE ORB & LIVE VOICEBOT ---
-    const orbCanvas = document.getElementById("voiceOrbCanvas");
-    const orbCtx = orbCanvas.getContext("2d");
-    let orbAmplitude = 0, orbMode = "idle", orbPhase = 0;
+    // --- 5. HANDS-FREE LIVE VOICE (AUTO TURN-TAKING + BARGE-IN) ---
+    const voiceCanvas = document.getElementById("liveVoiceCanvas");
+    const voiceCtx = voiceCanvas.getContext("2d");
+    let voiceAmplitude = 0, voiceMode = "idle", voicePhase = 0;
+    let liveFreqBins = new Uint8Array(64);
 
-    function renderVoiceOrb() {
-      const w = orbCanvas.width, h = orbCanvas.height, cx = w / 2, cy = h / 2;
-      orbPhase += orbMode === "thinking" ? 0.09 : 0.03;
+    function renderLiveVoiceWave() {
+      const w = voiceCanvas.width, h = voiceCanvas.height, cy = h / 2;
+      voicePhase += voiceMode === "thinking" ? 0.16 : 0.075;
+      voiceCtx.clearRect(0, 0, w, h);
 
-      if (orbAmplitude > 0.04) {
-        const shake = orbAmplitude * 8;
-        const dx = (Math.random() - 0.5) * 2 * shake;
-        const dy = (Math.random() - 0.5) * 2 * shake;
-        orbCanvas.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 + orbAmplitude * 0.1).toFixed(3)})`;
-      } else {
-        orbCanvas.style.transform = "translate(0px, 0px) scale(1)";
-      }
+      const barCount = 32;
+      const barWidth = 4;
+      const gap = (w - barCount * barWidth) / (barCount + 1);
 
-      orbCtx.clearRect(0, 0, w, h);
-      orbCtx.save();
-      orbCtx.translate(cx, cy);
-      orbCtx.rotate(-0.22);
-      orbCtx.strokeStyle = "rgba(229, 200, 236, 0.28)";
-      orbCtx.lineWidth = 1.2;
-      orbCtx.beginPath();
-      orbCtx.ellipse(0, 0, 96 + orbAmplitude * 12, 24 + orbAmplitude * 5, 0, 0, Math.PI * 2);
-      orbCtx.stroke();
-      orbCtx.fillStyle = "#ffffff";
-      orbCtx.beginPath();
-      orbCtx.arc(Math.cos(orbPhase) * (96 + orbAmplitude * 12), Math.sin(orbPhase) * (24 + orbAmplitude * 5), 3.2 + orbAmplitude * 1.5, 0, Math.PI * 2);
-      orbCtx.fill();
-      orbCtx.restore();
+      for (let i = 0; i < barCount; i++) {
+        const x = gap + i * (barWidth + gap);
+        const centerDist = Math.abs(i - (barCount - 1) / 2) / ((barCount - 1) / 2);
+        const envelope = 1 - centerDist * 0.42;
 
-      const baseR = 62 + orbAmplitude * 12;
-      for (let y = -76; y <= 76; y += 6) {
-        for (let x = -76; x <= 76; x += 6) {
-          const d = Math.sqrt(x * x + y * y);
-          if (d <= baseR) {
-            const light = Math.max(0.14, 0.75 - (x / baseR) * 0.42 - (y / baseR) * 0.42);
-            const ripple = Math.sin(d * 0.22 - orbPhase * 2.6) * orbAmplitude * 1.8;
-            orbCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, light + orbAmplitude * 0.35)})`;
-            orbCtx.beginPath();
-            orbCtx.arc(cx + x, cy + y, Math.max(0.7, light * 2.6 + ripple), 0, Math.PI * 2);
-            orbCtx.fill();
-          }
+        let barH = 4;
+        if (voiceMode === "paused") {
+          barH = 4;
+        } else if (voiceMode === "thinking") {
+          const wave = (Math.sin(voicePhase - i * 0.38) + 1) * 0.5;
+          barH = 6 + wave * 20 * envelope;
+        } else if (voiceMode === "listening" || voiceMode === "speaking") {
+          const binIdx = Math.min(liveFreqBins.length - 1, Math.floor((i / barCount) * 28) + 2);
+          const binVal = liveFreqBins[binIdx] || 0;
+          const waveRipple = (Math.sin(voicePhase + i * 0.5) + 1) * 0.5;
+          const energy = Math.min(1, Math.max(voiceAmplitude * (0.5 + 0.5 * waveRipple), binVal / 210));
+          barH = 4 + energy * 30 * envelope;
         }
-      }
-      requestAnimationFrame(renderVoiceOrb);
-    }
-    renderVoiceOrb();
 
-    let callActive = false, micStream = null, audioCtx = null, micAnalyser = null;
+        const grad = voiceCtx.createLinearGradient(0, cy - barH / 2, 0, cy + barH / 2);
+        grad.addColorStop(0, "#f5e1fa");
+        grad.addColorStop(0.5, "#d8a8e3");
+        grad.addColorStop(1, "#a772b5");
+
+        voiceCtx.fillStyle = grad;
+        voiceCtx.beginPath();
+        voiceCtx.roundRect(x, cy - barH / 2, barWidth, barH, 2);
+        voiceCtx.fill();
+      }
+
+      requestAnimationFrame(renderLiveVoiceWave);
+    }
+    renderLiveVoiceWave();
+
+    let callActive = false, callPaused = false, micStream = null, audioCtx = null, micAnalyser = null;
     let mediaRecorder = null, audioChunks = [], currentAgentAudio = null, vadFrameId = null, timerId = null, secondsElapsed = 0;
 
-    async function startVoiceCall() {
-      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-      catch { alert("Microphone permission is required for live voice support."); return; }
+    function _measureMicSpeech(timeData, freqData) {
+      micAnalyser.getByteTimeDomainData(timeData);
+      micAnalyser.getByteFrequencyData(freqData);
+      liveFreqBins = freqData;
 
-      callActive = true; secondsElapsed = 0;
-      document.getElementById("voiceOverlay").classList.add("open");
+      let mean = 0;
+      for (let i = 0; i < timeData.length; i++) mean += timeData[i];
+      mean /= timeData.length;
+
+      let sumSq = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        const norm = (timeData[i] - mean) / 128;
+        sumSq += norm * norm;
+      }
+      const rms = Math.sqrt(sumSq / timeData.length);
+
+      let bandSum = 0;
+      const maxBin = Math.min(35, freqData.length);
+      for (let b = 3; b < maxBin; b++) bandSum += freqData[b];
+      const bandAvg = bandSum / Math.max(1, maxBin - 3);
+
+      return { rms, bandAvg };
+    }
+
+    async function startVoiceCall() {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch {
+        alert("Microphone permission is required for live voice support.");
+        return;
+      }
+
+      callActive = true;
+      callPaused = false;
+      secondsElapsed = 0;
+      document.getElementById("textComposerForm").style.display = "none";
+      document.getElementById("liveVoiceBar").classList.add("open");
+      document.getElementById("liveVoiceDot").classList.remove("paused");
+
       timerId = setInterval(() => {
         secondsElapsed++;
         const mm = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
         const ss = String(secondsElapsed % 60).padStart(2, "0");
-        document.getElementById("voiceTimer").textContent = `${mm}:${ss} · ${orbMode.toUpperCase()}`;
+        document.getElementById("voiceTimer").textContent = `${mm}:${ss} · ${voiceMode.toUpperCase()}`;
       }, 1000);
 
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
       const src = audioCtx.createMediaStreamSource(micStream);
       micAnalyser = audioCtx.createAnalyser();
-      micAnalyser.fftSize = 256;
+      micAnalyser.fftSize = 512;
+      micAnalyser.smoothingTimeConstant = 0.65;
       src.connect(micAnalyser);
+
       listenUserTurn();
     }
 
+    function toggleVoicePause() {
+      if (!callActive) return;
+      callPaused = !callPaused;
+      const dot = document.getElementById("liveVoiceDot");
+      if (callPaused) {
+        dot.classList.add("paused");
+        cancelAnimationFrame(vadFrameId);
+        if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.onstop = null;
+          mediaRecorder.stop();
+        }
+        voiceMode = "paused";
+        voiceAmplitude = 0;
+        document.getElementById("voiceHeadline").textContent = "Mic paused";
+      } else {
+        dot.classList.remove("paused");
+        listenUserTurn();
+      }
+    }
+
     function listenUserTurn() {
-      if (!callActive || !micStream) return;
-      orbMode = "listening";
-      document.getElementById("voiceHeadline").textContent = "Listening to you...";
-      document.getElementById("voiceCaption").textContent = "Speak naturally—I will respond as soon as you pause.";
+      if (!callActive || callPaused || !micStream) return;
+      voiceMode = "listening";
+      document.getElementById("voiceHeadline").textContent = "Listening...";
 
       audioChunks = [];
-      mediaRecorder = new MediaRecorder(micStream);
-      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : "audio/webm";
+      mediaRecorder = new MediaRecorder(micStream, { mimeType });
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
       mediaRecorder.onstop = processUserTurn;
-      mediaRecorder.start();
+      mediaRecorder.start(200);
 
-      const freq = new Uint8Array(micAnalyser.frequencyBinCount);
-      let spoke = false, silenceStart = null;
+      const timeData = new Uint8Array(micAnalyser.fftSize);
+      const freqData = new Uint8Array(micAnalyser.frequencyBinCount);
+      const turnStart = Date.now();
+      let noiseFloor = 0.01;
+      let speechFrames = 0;
+      let spoke = false;
+      let silenceStart = null;
+
       function trackMic() {
-        if (!callActive || !mediaRecorder || mediaRecorder.state !== "recording") return;
-        micAnalyser.getByteFrequencyData(freq);
-        const avg = freq.reduce((a, b) => a + b, 0) / freq.length;
-        orbAmplitude = Math.min(1, avg / 52);
-        if (avg > 15) { spoke = true; silenceStart = null; }
-        else if (spoke) {
-          if (!silenceStart) silenceStart = Date.now();
-          if (Date.now() - silenceStart > 1400) { mediaRecorder.stop(); return; }
+        if (!callActive || callPaused || !mediaRecorder || mediaRecorder.state !== "recording") return;
+
+        const { rms, bandAvg } = _measureMicSpeech(timeData, freqData);
+        voiceAmplitude = Math.min(1, Math.max(rms * 11, bandAvg / 95));
+
+        const elapsed = Date.now() - turnStart;
+        const speechThreshold = Math.max(0.013, noiseFloor * 2.1);
+        const isSpeech = rms > speechThreshold || bandAvg > 18;
+
+        if (!spoke) {
+          if (!isSpeech && elapsed > 120) {
+            noiseFloor = noiseFloor * 0.9 + rms * 0.1;
+          }
+          if (isSpeech && elapsed > 120) {
+            speechFrames++;
+            if (speechFrames >= 4) {
+              spoke = true;
+              silenceStart = null;
+            }
+          } else {
+            speechFrames = Math.max(0, speechFrames - 1);
+          }
+        } else {
+          if (isSpeech) {
+            silenceStart = null;
+          } else {
+            if (!silenceStart) silenceStart = Date.now();
+            if (Date.now() - silenceStart > 950) {
+              mediaRecorder.stop();
+              return;
+            }
+          }
+          if (elapsed > 15000) {
+            mediaRecorder.stop();
+            return;
+          }
         }
+
         vadFrameId = requestAnimationFrame(trackMic);
       }
       trackMic();
@@ -1348,14 +1758,19 @@
 
     async function processUserTurn() {
       cancelAnimationFrame(vadFrameId);
-      orbAmplitude = 0.22;
-      if (!callActive) return;
+      voiceAmplitude = 0.25;
+      if (!callActive || callPaused) return;
 
       const blob = new Blob(audioChunks, { type: "audio/webm" });
-      if (blob.size < 1500) { listenUserTurn(); return; }
+      if (blob.size < 900) {
+        listenUserTurn();
+        return;
+      }
 
-      orbMode = "thinking";
+      voiceMode = "thinking";
       document.getElementById("voiceHeadline").textContent = "Thinking...";
+      showThinkingIndicator();
+
       const form = new FormData();
       form.append("audio", blob, "turn.webm");
       form.append("session_id", sessionId);
@@ -1364,56 +1779,99 @@
       try {
         const res = await fetch("/api/support/voice-turn", { method: "POST", body: form });
         const data = await res.json();
-        if (!callActive) return;
-        if (data.skipped) { listenUserTurn(); return; }
+        hideThinkingIndicator();
+        if (!callActive || callPaused) return;
+
+        if (!res.ok || data.skipped) {
+          listenUserTurn();
+          return;
+        }
 
         lastHistoryCount = -1;
         await syncCustomerThread();
+        loadChatSessionsSidebar();
 
-        orbMode = "speaking";
-        document.getElementById("voiceHeadline").textContent = "ShopCore Support speaking...";
-        document.getElementById("voiceCaption").textContent = data.reply;
+        voiceMode = "speaking";
+        document.getElementById("voiceHeadline").textContent = "Speaking...";
+
+        if (!data.audio_base64) {
+          listenUserTurn();
+          return;
+        }
 
         currentAgentAudio = new Audio("data:audio/mp3;base64," + data.audio_base64);
-        const agentSrc = audioCtx.createMediaElementSource(currentAgentAudio);
-        const agentAnalyser = audioCtx.createAnalyser();
-        agentAnalyser.fftSize = 256;
-        agentSrc.connect(agentAnalyser);
-        agentAnalyser.connect(audioCtx.destination);
+        let agentAnalyser = null;
+        try {
+          const agentSrc = audioCtx.createMediaElementSource(currentAgentAudio);
+          agentAnalyser = audioCtx.createAnalyser();
+          agentAnalyser.fftSize = 128;
+          agentSrc.connect(agentAnalyser);
+          agentAnalyser.connect(audioCtx.destination);
+        } catch {}
 
-        const outFreq = new Uint8Array(agentAnalyser.frequencyBinCount);
-        function trackAgent() {
-          if (!currentAgentAudio || currentAgentAudio.paused) return;
-          agentAnalyser.getByteFrequencyData(outFreq);
-          const avg = outFreq.reduce((a, b) => a + b, 0) / outFreq.length;
-          orbAmplitude = Math.min(1, avg / 48);
-          requestAnimationFrame(trackAgent);
+        const outFreq = new Uint8Array(agentAnalyser ? agentAnalyser.frequencyBinCount : 64);
+        const micTime = new Uint8Array(micAnalyser.fftSize);
+        const micFreq = new Uint8Array(micAnalyser.frequencyBinCount);
+        let bargeInFrames = 0;
+        const speakStart = Date.now();
+
+        function trackSpeakingAndBargeIn() {
+          if (!currentAgentAudio || currentAgentAudio.paused || !callActive || callPaused) return;
+
+          if (agentAnalyser) {
+            agentAnalyser.getByteFrequencyData(outFreq);
+            liveFreqBins = outFreq;
+            const avg = outFreq.reduce((a, b) => a + b, 0) / outFreq.length;
+            voiceAmplitude = Math.min(1, avg / 42);
+          }
+
+          if (Date.now() - speakStart > 450) {
+            const { rms, bandAvg } = _measureMicSpeech(micTime, micFreq);
+            if (rms > 0.045 || bandAvg > 38) {
+              bargeInFrames++;
+              if (bargeInFrames >= 12) {
+                currentAgentAudio.pause();
+                currentAgentAudio = null;
+                voiceAmplitude = 0;
+                listenUserTurn();
+                return;
+              }
+            } else {
+              bargeInFrames = Math.max(0, bargeInFrames - 1);
+            }
+          }
+
+          requestAnimationFrame(trackSpeakingAndBargeIn);
         }
-        currentAgentAudio.onplay = trackAgent;
-        currentAgentAudio.onended = () => { currentAgentAudio = null; orbAmplitude = 0; if (callActive) listenUserTurn(); };
+
+        currentAgentAudio.onplay = trackSpeakingAndBargeIn;
+        currentAgentAudio.onended = () => {
+          currentAgentAudio = null;
+          voiceAmplitude = 0;
+          if (callActive && !callPaused) listenUserTurn();
+        };
         await currentAgentAudio.play();
       } catch {
-        orbAmplitude = 0;
-        if (callActive) setTimeout(listenUserTurn, 1000);
+        hideThinkingIndicator();
+        voiceAmplitude = 0;
+        if (callActive && !callPaused) setTimeout(listenUserTurn, 800);
       }
-    }
-
-    function interruptAgent() {
-      if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
-      orbAmplitude = 0;
-      if (callActive) listenUserTurn();
     }
 
     function endVoiceCall() {
       callActive = false;
+      callPaused = false;
+      hideThinkingIndicator();
       clearInterval(timerId);
       cancelAnimationFrame(vadFrameId);
       if (currentAgentAudio) { currentAgentAudio.pause(); currentAgentAudio = null; }
       if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.onstop = null; mediaRecorder.stop(); }
       if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
       if (audioCtx) { audioCtx.close(); audioCtx = null; }
-      orbMode = "idle"; orbAmplitude = 0;
-      document.getElementById("voiceOverlay").classList.remove("open");
+      voiceMode = "idle";
+      voiceAmplitude = 0;
+      document.getElementById("liveVoiceBar").classList.remove("open");
+      document.getElementById("textComposerForm").style.display = "flex";
     }
 
     initCategorySidebar();

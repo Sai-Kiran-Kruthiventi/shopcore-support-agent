@@ -20,12 +20,17 @@ from sqlalchemy.orm import Session
 from agno.os import AgentOS
 
 from backend.database import (
-    init_db, get_db, User, Product, Order, Ticket, AgentTrace,
+    init_db, get_db, SessionLocal, User, Product, Order, Ticket, AgentTrace,
     PasswordResetToken, hash_password,
 )
 from backend.agent import support_agent, run_support_turn, run_benchmark_suite, PAUSED_AI_USERS
 from backend.tools import ENABLED_TOOLS, get_tool_registry, execute_tool_manually
-from backend.email_worker import EMAIL_WORKER_STATE, poll_gmail_once, start_email_worker_background
+from backend.email_worker import (
+    EMAIL_WORKER_STATE,
+    poll_gmail_once,
+    start_email_worker_background,
+    _send_smtp_reply,
+)
 
 init_db()
 start_email_worker_background()
@@ -111,6 +116,12 @@ class ToolToggleRequest(BaseModel):
 
 class ToolTestRequest(BaseModel):
     args: dict = {}
+
+
+class SendEmailRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str
 
 
 # --- Voice & Email Helpers ---
@@ -369,29 +380,78 @@ def checkout_orders(payload: CheckoutRequest, db: Session = Depends(get_db)):
     return {"placed_count": len(created_ids), "order_ids": created_ids}
 
 
-@app.get("/api/support/history")
-def customer_support_history(user_email: str, db: Session = Depends(get_db)):
+@app.get("/api/support/sessions")
+def get_support_sessions(user_email: str):
+    """Lists non-email chat/voice sessions for the customer portal's left history sidebar."""
     clean_email = user_email.strip().lower()
-    rows = (
-        db.query(AgentTrace)
-        .filter(AgentTrace.user_email == clean_email)
-        .order_by(AgentTrace.created_at.asc())
-        .all()
-    )
-    return {
-        "ai_paused": clean_email in PAUSED_AI_USERS,
-        "messages": [
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(AgentTrace)
+            .filter(
+                AgentTrace.user_email == clean_email,
+                AgentTrace.channel != "email",
+            )
+            .order_by(AgentTrace.trace_id.asc())
+            .all()
+        )
+        sessions_map: dict[str, dict] = {}
+        for r in rows:
+            sid = r.session_id or f"trace-{r.trace_id}"
+            if sid not in sessions_map:
+                first_q = (r.query or "Support Conversation").strip()
+                title = first_q[:46] + ("..." if len(first_q) > 46 else "")
+                sessions_map[sid] = {
+                    "session_id": sid,
+                    "title": title,
+                    "channel": (r.channel or "chat").upper(),
+                    "turn_count": 0,
+                    "last_trace_id": r.trace_id,
+                }
+            sessions_map[sid]["turn_count"] += 1
+            sessions_map[sid]["last_trace_id"] = r.trace_id
+
+        sessions = sorted(
+            sessions_map.values(),
+            key=lambda s: s["last_trace_id"],
+            reverse=True,
+        )
+        return {"sessions": sessions}
+    finally:
+        db.close()
+
+
+@app.get("/api/support/history")
+def get_support_history(
+    user_email: str,
+    session_id: str | None = None,
+    exclude_email: bool = False,
+):
+    """Fetches message history, isolating email from live chat/voice when requested."""
+    clean_email = user_email.strip().lower()
+    db = SessionLocal()
+    try:
+        q = db.query(AgentTrace).filter(AgentTrace.user_email == clean_email)
+        if exclude_email:
+            q = q.filter(AgentTrace.channel != "email")
+        if session_id:
+            q = q.filter(AgentTrace.session_id == session_id)
+
+        rows = q.order_by(AgentTrace.trace_id.asc()).all()
+        messages = [
             {
                 "trace_id": r.trace_id,
+                "session_id": r.session_id,
                 "channel": r.channel,
-                "sender_type": r.sender_type or "agent",
+                "sender_type": r.sender_type,
                 "query": r.query,
                 "reply": r.reply,
-                "created_at": r.created_at.isoformat(),
             }
             for r in rows
-        ],
-    }
+        ]
+        return {"messages": messages}
+    finally:
+        db.close()
 
 
 @app.post("/api/support/query")
@@ -416,15 +476,19 @@ async def support_voice_turn(
     product_id: Optional[str] = Form(None),
 ):
     audio_bytes = await audio.read()
-    if len(audio_bytes) < 1200:
+    if len(audio_bytes) < 900:
         return {"skipped": True, "reason": "Audio too short"}
 
-    transcription = await asyncio.to_thread(
-        groq_audio_client.audio.transcriptions.create,
-        file=(audio.filename or "turn.webm", audio_bytes),
-        model="whisper-large-v3-turbo",
-        language="en",
-    )
+    try:
+        transcription = await asyncio.to_thread(
+            groq_audio_client.audio.transcriptions.create,
+            file=(audio.filename or "turn.webm", audio_bytes),
+            model="whisper-large-v3-turbo",
+            language="en",
+        )
+    except Exception:
+        return {"skipped": True, "reason": "Could not decode audio chunk"}
+
     user_text = (transcription.text or "").strip()
     if not user_text:
         return {"skipped": True, "reason": "No speech detected"}
@@ -451,12 +515,12 @@ async def support_voice_turn(
 
 
 # ==========================================
-# B. DEVELOPER SIDE APIs (WhatsApp Chats, Takeover, Tickets & Tools)
+# B. DEVELOPER SIDE APIs (Chats, Takeover, Tickets, Tools & SMTP)
 # ==========================================
 
 @app.get("/api/dev/conversations")
 def dev_list_conversations(db: Session = Depends(get_db)):
-    """Returns all customers who have interacted with support, grouped like WhatsApp threads."""
+    """Returns all customers who have interacted with support across all channels."""
     rows = db.query(AgentTrace).order_by(AgentTrace.created_at.desc()).all()
     users_map = {u.email: u for u in db.query(User).all()}
     grouped: dict[str, dict] = {}
@@ -532,11 +596,25 @@ def dev_send_direct_reply(payload: DevChatReplyRequest, db: Session = Depends(ge
     if not payload.message.strip():
         raise HTTPException(status_code=400, detail="Reply cannot be empty.")
 
+    target_user = None if clean_email == "guest@shopcore.local" else clean_email
+
+    # Attach developer takeover message to the customer's most recent active chat/voice session
+    latest_chat = (
+        db.query(AgentTrace)
+        .filter(
+            AgentTrace.user_email == target_user,
+            AgentTrace.channel != "email",
+        )
+        .order_by(AgentTrace.trace_id.desc())
+        .first()
+    )
+    active_session_id = latest_chat.session_id if latest_chat and latest_chat.session_id else f"dev-{clean_email}"
+
     trace = AgentTrace(
-        session_id=f"dev-{clean_email}",
+        session_id=active_session_id,
         channel="chat",
         sender_type="developer",
-        user_email=None if clean_email == "guest@shopcore.local" else clean_email,
+        user_email=target_user,
         query="",
         reply=payload.message.strip(),
         tier="Developer Reply",
@@ -582,7 +660,7 @@ def dev_list_tickets(db: Session = Depends(get_db)):
 
 
 @app.patch("/api/dev/tickets/{ticket_id}")
-def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: Session = Depends(get_db)):
+async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: Session = Depends(get_db)):
     ticket = db.query(Ticket).filter(Ticket.ticket_id == ticket_id.strip().upper()).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found.")
@@ -597,20 +675,59 @@ def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: Sessio
         if order:
             order.status = "Refunded"
 
-    # Also post a direct message to the customer's support chat if provided
+    # Keep email tickets on the email channel and chat tickets on the chat channel
     if ticket.user_email and payload.customer_reply and payload.customer_reply.strip():
-        db.add(AgentTrace(
-            session_id=f"ticket-{ticket.ticket_id}",
-            channel="chat",
-            sender_type="developer",
-            user_email=ticket.user_email,
-            query="",
-            reply=payload.customer_reply.strip(),
-            tier="Developer Update",
-            thinking=f"Developer resolved ticket {ticket.ticket_id} and notified customer.",
-            eval_score=1.0,
-            eval_reason="Developer resolution update.",
-        ))
+        reply_text = payload.customer_reply.strip()
+        if (ticket.channel or "").lower() == "email":
+            support_email = os.getenv("SUPPORT_EMAIL", "").strip()
+            app_password = os.getenv("SUPPORT_EMAIL_APP_PASSWORD", "").strip()
+            if support_email and app_password:
+                try:
+                    await asyncio.to_thread(
+                        _send_smtp_reply,
+                        support_email,
+                        app_password,
+                        ticket.user_email,
+                        f"Re: ShopCore Support Update ({ticket.ticket_id})",
+                        reply_text,
+                    )
+                except Exception:
+                    pass
+            db.add(AgentTrace(
+                session_id=f"email-{ticket.user_email}",
+                channel="email",
+                sender_type="developer",
+                user_email=ticket.user_email,
+                query="",
+                reply=reply_text,
+                tier="Developer Update",
+                thinking=f"Developer resolved email ticket {ticket.ticket_id} and sent email update.",
+                eval_score=1.0,
+                eval_reason="Developer resolution update.",
+            ))
+        else:
+            latest_chat = (
+                db.query(AgentTrace)
+                .filter(
+                    AgentTrace.user_email == ticket.user_email,
+                    AgentTrace.channel != "email",
+                )
+                .order_by(AgentTrace.trace_id.desc())
+                .first()
+            )
+            target_sid = latest_chat.session_id if latest_chat and latest_chat.session_id else f"ticket-{ticket.ticket_id}"
+            db.add(AgentTrace(
+                session_id=target_sid,
+                channel="chat",
+                sender_type="developer",
+                user_email=ticket.user_email,
+                query="",
+                reply=reply_text,
+                tier="Developer Update",
+                thinking=f"Developer resolved ticket {ticket.ticket_id} and notified customer.",
+                eval_score=1.0,
+                eval_reason="Developer resolution update.",
+            ))
 
     db.commit()
     return {"ticket_id": ticket.ticket_id, "status": ticket.status}
@@ -675,6 +792,35 @@ def dev_email_status():
 @app.post("/api/dev/email-poll")
 async def dev_email_poll_now():
     return await asyncio.to_thread(poll_gmail_once)
+
+
+@app.post("/api/dev/send-email")
+async def dev_send_smtp_email(payload: SendEmailRequest):
+    """Direct SMTP endpoint for testing outgoing emails from Postman."""
+    support_email = os.getenv("SUPPORT_EMAIL", "").strip()
+    app_password = os.getenv("SUPPORT_EMAIL_APP_PASSWORD", "").strip()
+    if not support_email or not app_password:
+        raise HTTPException(
+            status_code=400,
+            detail="SUPPORT_EMAIL or SUPPORT_EMAIL_APP_PASSWORD is missing in .env",
+        )
+    try:
+        await asyncio.to_thread(
+            _send_smtp_reply,
+            support_email,
+            app_password,
+            payload.to_email.strip(),
+            payload.subject.strip(),
+            payload.body.strip(),
+        )
+        return {
+            "sent": True,
+            "from": support_email,
+            "to": payload.to_email.strip(),
+            "subject": payload.subject.strip(),
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"SMTP send failed: {exc}")
 
 
 # ==========================================
