@@ -7,3 +7,9 @@ store.db-shm
 store.db-wal
 lancedb_data/
 .DS_Store
+agent_sessions.db
+agent_sessions.db-shm
+agent_sessions.db-wal
+agent_sessions.db
+agent_sessions.db-shm
+agent_sessions.db-wal

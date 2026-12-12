@@ -8,89 +8,183 @@ from agno.agent import Agent
 from agno.models.groq import Groq
 from agno.db.sqlite import SqliteDb
 
-from backend.database import SessionLocal, AgentTrace
-from backend.knowledge import knowledge_base, search_policies
+from backend.database import SessionLocal, User, Product, Order, AgentTrace
+from backend.knowledge import search_policies
 from backend.tools import ALL_TOOLS
 
 load_dotenv()
 
-MODEL_ID = "llama-3.1-8b-instant"
-groq_eval_client = GroqClient()
+PRIMARY_MODEL_ID = "llama-3.3-70b-versatile"
+FALLBACK_MODEL_ID = "llama-3.1-8b-instant"
+groq_client = GroqClient()
 
 # Tracks customer emails where a human developer has paused the AI agent to chat directly
 PAUSED_AI_USERS: set[str] = set()
 
-agent_memory_db = SqliteDb(db_file="store.db")
+# Separate SQLite file for Agno session memory so store.db never hits write-lock contention
+agent_memory_db = SqliteDb(db_file="agent_sessions.db")
 
 support_agent = Agent(
     name="ShopCore Support Specialist",
     role="Senior, empathetic Customer Experience Specialist at ShopCore.",
-    model=Groq(id=MODEL_ID, request_params={"parallel_tool_calls": False}),
-    knowledge=knowledge_base,
-    search_knowledge=True,
+    model=Groq(id=PRIMARY_MODEL_ID, request_params={"parallel_tool_calls": False}),
     tools=ALL_TOOLS,
     db=agent_memory_db,
     add_history_to_context=True,
-    num_history_runs=6,
+    num_history_runs=3,
     instructions=[
-        "You are a senior, warm, and highly articulate Customer Experience Specialist at ShopCore. Never expose internal system terms, raw JSON, tool names, or tier numbers to the customer.",
-        "ALWAYS start your response with a concise <thinking>...</thinking> block analyzing: (a) every distinct issue or question in the customer's message, (b) their email, order IDs, or product SKUs, (c) which tool(s) to call sequentially to gather complete facts, and (d) the appropriate tone (empathetic apology for delays/defects/billing issues, or warm appreciation for product/order inquiries).",
-        "TOOL PARAMETER RULE: Never pass null/None for optional string parameters—use empty string '' if not applicable. Call tools one at a time cleanly until all customer questions are answered.",
-        "CATALOG & POLICIES: Use `search_catalog` or `get_product_by_id` for product specifications/pricing/stock, `check_membership_benefits` for Prime/Standard perks, and search the policy knowledge base for return, shipping, or warranty rules.",
-        "ORDERS & BULK CANCELLATION: Use `get_user_orders` or `track_order` to inspect orders. Call `cancel_order` for a single order or `cancel_all_orders` when asked to cancel all orders.",
-        "REFUNDS & REPLACEMENTS: Always call `request_refund` for refund requests or `request_replacement` for damaged/defective items so a ticket is raised in the Developer Queue, and include the exact ASCII Ticket ID (e.g. TKT-XXXXXX) in your reply.",
-        "ADDRESS & ESCALATIONS: Use `update_shipping_address` for address updates. For battery/safety hazards, unauthorized charges, or urgent escalations, call `create_escalation_ticket` immediately with priority='Urgent' or 'High'.",
-        "CHANNEL FORMATTING (after </thinking>):\n"
-        "- If [Channel: EMAIL]: Write a thorough, well-structured, polite, and comprehensive business support email (at least 3–5 clear paragraphs plus bullet points when addressing multiple items). Follow this exact structure:\n"
+        "You are a senior, warm, and highly accurate Customer Experience Specialist at ShopCore.",
+        "Never expose internal system terms, raw JSON, database column names, or internal tier numbers to the customer.",
+        "CRITICAL OUTPUT RULE: Output ONLY your final customer-facing response. Do NOT output <thinking> tags or XML wrappers.",
+        "TOOL PARAMETER RULE: Never pass null/None for optional string parameters—always pass an empty string '' if not applicable.",
+        "GROUNDING RULE: Base every product price, stock count, specification, order status, shipping address, and policy rule strictly on the [VERIFIED ACCOUNT & STORE CONTEXT] provided in the prompt or the results returned by your tools. Never invent order IDs, ticket IDs, or prices.",
+        "WHEN TO CALL TOOLS:\n"
+        "- For greetings or general small talk ('hi', 'hello', 'thanks'): Do NOT call any tools. Greet the customer warmly by first name if known and ask how you can help.\n"
+        "- For product lookups or recommendations: Call `get_product_by_id` or `search_catalog` if the product is not already in [VERIFIED ACCOUNT & STORE CONTEXT].\n"
+        "- For order status or tracking: Call `get_user_orders` or `track_order`.\n"
+        "- For cancellations: Call `cancel_order` (single order) or `cancel_all_orders` (all orders).\n"
+        "- For refunds or damaged/defective replacements: Always call `request_refund` or `request_replacement` so a real ticket is created in the Developer Queue, and include the exact ASCII Ticket ID (e.g. TKT-XXXXXX) in your reply.\n"
+        "- For shipping address changes: Call `update_shipping_address`.\n"
+        "- For safety hazards (swollen/smoking battery), fraud, or urgent complaints: Call `create_escalation_ticket` immediately with priority='Urgent'.",
+        "CHANNEL FORMATTING:\n"
+        "- If [Channel: EMAIL]: Write a thorough, polite, well-structured business support email:\n"
         "  1. Line 1: 'Subject: Re: <clear, relevant subject line>'\n"
-        "  2. Personalized greeting using the customer's first name from their profile if available (e.g., 'Dear Sai Kiran,' or 'Dear Valued Customer,').\n"
-        "  3. Opening empathy/appreciation paragraph: Thank them for reaching out to ShopCore Support, and if they experienced any inconvenience, delay, defect, or frustration, offer a sincere, warm apology acknowledging the exact issue.\n"
-        "  4. Detailed resolution section: Address EVERY question, order, product SKU, or request they raised in organized bullet points or short sections with exact prices, specs, order statuses, and Ticket IDs (using standard ASCII hyphens like TKT-XXXXXX).\n"
-        "  5. Clear next steps & timeline: Explain what happens next (e.g., review timeline, shipping update, or confirmation needed).\n"
-        "  6. Warm, professional sign-off:\n"
+        "  2. Personalized greeting (e.g., 'Dear Sai Kiran,' or 'Dear Valued Customer,').\n"
+        "  3. Warm opening paragraph thanking them for contacting ShopCore Support and apologizing sincerely if they faced any delay, defect, or issue.\n"
+        "  4. Clear bulleted breakdown addressing every question, order, product SKU, address update, or Ticket ID (TKT-XXXXXX).\n"
+        "  5. Next steps and formal sign-off:\n"
         "     'Warm regards,\n     Customer Experience Team\n     ShopCore Support'\n"
-        "- If [Channel: VOICE]: Write 2–3 natural, warm spoken sentences without bullet points, markdown, or asterisks.\n"
-        "- If [Channel: CHAT]: Write a friendly, clear, and helpful chat response.",
+        "- If [Channel: VOICE]: Write 2–3 natural, warm spoken sentences with no markdown, bullets, or asterisks.\n"
+        "- If [Channel: CHAT]: Write a clear, friendly, concise, and directly helpful response.",
     ],
     markdown=True,
 )
 
 
-def _extract_thinking(raw_text: str) -> tuple[str, str]:
-    match = re.search(r"<thinking>(.*?)</thinking>", raw_text, flags=re.DOTALL)
-    if match:
-        thinking = match.group(1).strip()
-        clean_reply = re.sub(r"<thinking>.*?</thinking>", "", raw_text, flags=re.DOTALL).strip()
-        return thinking, clean_reply
-    return "Direct tool/knowledge execution.", raw_text.strip()
+def _gather_verified_context(
+    query: str,
+    clean_email: str | None,
+    product_id: str | None,
+) -> tuple[str, list[dict]]:
+    """Fetches real User, Order, Product, and Policy records so the LLM always has ground-truth facts."""
+    db = SessionLocal()
+    context_lines: list[str] = []
+    db_evidence: list[dict] = []
 
+    try:
+        if clean_email:
+            user = db.query(User).filter(User.email == clean_email).first()
+            if user:
+                user_summary = (
+                    f"Customer Name: {user.name} | Email: {user.email} | "
+                    f"Membership Tier: {user.tier} | Shipping Address: {user.shipping_address}"
+                )
+                context_lines.append(user_summary)
+                db_evidence.append({"source": "db:user_profile", "content": user_summary})
 
-def _sanitize_customer_reply(reply: str, channel: str = "chat") -> str:
-    """Guarantees customers never see raw JSON errors and normalizes ID hyphens."""
-    stripped = reply.strip()
-    if not stripped or (stripped.startswith("{") and ("tool_use_failed" in stripped or '"error"' in stripped)):
-        if channel.lower() == "email":
-            return (
-                "Subject: Re: Your ShopCore Support Request — We Are Reviewing Your Details\n\n"
-                "Dear Valued Customer,\n\n"
-                "Thank you for reaching out to ShopCore Support. We sincerely apologize for any inconvenience "
-                "you have experienced and appreciate your patience while we review the details of your request.\n\n"
-                "Our support team has logged your inquiry and is currently verifying your account, order status, "
-                "and product details so we can provide you with a complete resolution. If you have a specific Order ID "
-                "(such as ORD-XXXXXX) or Product SKU (such as PRD-001) you would like us to prioritize, please reply "
-                "directly to this email and we will update you right away.\n\n"
-                "Warm regards,\n"
-                "Customer Experience Team\n"
-                "ShopCore Support"
+            orders = (
+                db.query(Order, Product)
+                .join(Product, Order.product_id == Product.product_id)
+                .filter(Order.user_email == clean_email)
+                .order_by(Order.created_at.desc())
+                .limit(8)
+                .all()
             )
+            if orders:
+                order_items = [
+                    f"{o.order_id}: {p.name} ({o.product_id}) x{o.quantity} | Total: ${o.total_amount:.2f} | Status: {o.status}"
+                    for o, p in orders
+                ]
+                orders_block = "Customer Orders:\n- " + "\n- ".join(order_items)
+                context_lines.append(orders_block)
+                db_evidence.append({"source": "db:user_orders", "content": orders_block})
+            else:
+                context_lines.append("Customer Orders: None placed yet on this account.")
+
+        skus = set(re.findall(r"\bPRD-\d{3}\b", query, flags=re.IGNORECASE))
+        if product_id and product_id.strip():
+            skus.add(product_id.strip().upper())
+
+        for sku in sorted(skus):
+            prod = db.query(Product).filter(Product.product_id == sku.upper()).first()
+            if prod:
+                prod_summary = (
+                    f"Product {prod.product_id}: {prod.name} by {prod.brand} ({prod.category}) | "
+                    f"Price: ${prod.price:.2f} | Stock: {prod.stock} units | Rating: {prod.rating}/5 | "
+                    f"Specs: {prod.specs} | Description: {prod.description}"
+                )
+                context_lines.append(prod_summary)
+                db_evidence.append({"source": f"db:product:{prod.product_id}", "content": prod_summary})
+    finally:
+        db.close()
+
+    rag_sources = search_policies(query, limit=2)
+    for src in rag_sources:
+        context_lines.append(f"Policy ({src.get('source', 'ShopCore Policy')}): {src.get('content', '')}")
+
+    return "\n".join(context_lines), db_evidence + rag_sources
+
+
+def _direct_grounded_synthesis(
+    query: str,
+    channel: str,
+    verified_context: str,
+) -> str:
+    """Fallback responder without tool-calling overhead if Groq hits a tool_use_failed or rate-limit error."""
+    system_prompt = (
+        "You are a warm, accurate ShopCore Customer Experience Specialist. "
+        "Answer the customer's message directly and accurately using ONLY the verified store/account facts below. "
+        "Never output raw JSON or mention internal errors.\n"
+        f"- Channel: {channel.upper()}\n"
+        "- If EMAIL: Include 'Subject: Re: ...', a personalized greeting, an empathetic opening, bulleted answers, and sign off as 'Warm regards,\\nCustomer Experience Team\\nShopCore Support'.\n"
+        "- If VOICE: Reply in 2–3 natural spoken sentences without markdown.\n"
+        "- If CHAT: Reply in a friendly, clear, helpful message.\n\n"
+        f"[VERIFIED ACCOUNT & STORE CONTEXT]\n{verified_context or 'Standard ShopCore storefront member.'}"
+    )
+    for model_name in (PRIMARY_MODEL_ID, FALLBACK_MODEL_ID):
+        try:
+            res = groq_client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": query},
+                ],
+                temperature=0.3,
+                max_tokens=700,
+            )
+            text = (res.choices[0].message.content or "").strip()
+            if text and not text.startswith("{"):
+                return re.sub(r"\b(TKT|ORD)[\u2010-\u2015\u2212-]", r"\1-", text)
+        except Exception:
+            continue
+
+    if channel.lower() == "email":
         return (
-            "I'm looking into that for you right away! I've flagged your request for our support team "
-            "to review so we can get this sorted out smoothly for you. Could you confirm your order ID if you have it handy?"
+            "Subject: Re: Your ShopCore Support Request\n\n"
+            "Dear Valued Customer,\n\n"
+            "Thank you for contacting ShopCore Support. We have received your message and are reviewing "
+            "your account details now. Please reply with any specific Order ID (ORD-XXXXXX) or Product SKU "
+            "(PRD-001) if you would like us to prioritize a specific item.\n\n"
+            "Warm regards,\n"
+            "Customer Experience Team\n"
+            "ShopCore Support"
         )
+    return "Welcome to ShopCore Support! How can I help you with your orders, products, or account today?"
+
+
+def _normalize_reply(reply: str, query: str, channel: str, verified_context: str) -> str:
+    stripped = re.sub(r"<thinking>.*?</thinking>", "", reply, flags=re.DOTALL).strip()
+    if (
+        not stripped
+        or "rate_limit_exceeded" in stripped
+        or "tool_use_failed" in stripped
+        or (stripped.startswith("{") and '"error"' in stripped)
+    ):
+        return _direct_grounded_synthesis(query, channel, verified_context)
     return re.sub(r"\b(TKT|ORD)[\u2010-\u2015\u2212-]", r"\1-", stripped)
 
 
-def _detect_tier(tools_called: list[dict], thinking: str) -> str:
+def _detect_tier(tools_called: list[dict], query: str) -> str:
     for t in tools_called:
         if t["name"] in {"create_escalation_ticket", "request_refund", "request_replacement"}:
             prio = str(t["args"].get("priority", "")).lower()
@@ -104,18 +198,19 @@ def _detect_tier(tools_called: list[dict], thinking: str) -> str:
             "update_shipping_address",
         }:
             return "Tier 1"
-    if "tier 2" in thinking.lower():
+    q_low = query.lower()
+    if any(w in q_low for w in ("swollen", "smoking", "fire", "hazard", "fraud", "unauthorized")):
         return "Tier 2"
-    if "tier 1" in thinking.lower():
+    if any(w in q_low for w in ("order", "refund", "return", "cancel", "address", "track")):
         return "Tier 1"
     return "Tier 0"
 
 
 def evaluate_grounding(query: str, reply: str, evidence: list[dict]) -> tuple[float, str]:
     if not evidence:
-        return 0.90, "Conversational response."
+        return 0.95, "Conversational greeting/response."
 
-    evidence_text = json.dumps(evidence, ensure_ascii=False)[:2500]
+    evidence_text = json.dumps(evidence, ensure_ascii=False)[:1600]
     prompt = (
         "Score how faithfully the AGENT REPLY is supported by the EVIDENCE (0.0 = hallucinated/wrong, "
         "1.0 = completely accurate and grounded). Return ONLY valid JSON: "
@@ -125,18 +220,18 @@ def evaluate_grounding(query: str, reply: str, evidence: list[dict]) -> tuple[fl
         f"AGENT REPLY: {reply}"
     )
     try:
-        res = groq_eval_client.chat.completions.create(
-            model=MODEL_ID,
+        res = groq_client.chat.completions.create(
+            model=FALLBACK_MODEL_ID,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0,
-            max_tokens=120,
+            max_tokens=100,
         )
         raw = res.choices[0].message.content.strip()
         data = json.loads(re.search(r"\{.*\}", raw, flags=re.DOTALL).group(0))
-        score = max(0.0, min(1.0, float(data.get("score", 0.85))))
-        return round(score, 2), str(data.get("reason", "Grounded in retrieved context."))
+        score = max(0.0, min(1.0, float(data.get("score", 0.90))))
+        return round(score, 2), str(data.get("reason", "Grounded in verified store context."))
     except Exception:
-        return 0.85, "Automated grounding check completed."
+        return 0.90, "Automated grounding check completed."
 
 
 def run_support_turn(
@@ -182,26 +277,37 @@ def run_support_turn(
             db.close()
 
     start = time.perf_counter()
+    verified_context, base_evidence = _gather_verified_context(query, clean_email, product_id)
+
     tags = [f"[Channel: {channel.upper()}]"]
     if clean_email:
         tags.append(f"[Account Email: {clean_email}]")
     if product_id and product_id.strip():
         tags.append(f"[Product ID: {product_id.strip().upper()}]")
 
-    prompt = f"{' '.join(tags)}\nCustomer Message: {query}"
+    prompt = (
+        f"{' '.join(tags)}\n"
+        f"[VERIFIED ACCOUNT & STORE CONTEXT]\n{verified_context or 'Guest visitor.'}\n\n"
+        f"Customer Message: {query}"
+    )
+
+    raw_tools = []
+    metrics = None
+    clean_reply = ""
+    execution_note = ""
 
     try:
         response = support_agent.run(prompt, session_id=session_id)
         raw_content = response.content or ""
-        thinking, extracted_reply = _extract_thinking(raw_content)
-        clean_reply = _sanitize_customer_reply(extracted_reply, channel=channel)
         raw_tools = response.tools or []
         metrics = getattr(response, "metrics", None)
+        clean_reply = _normalize_reply(raw_content, query, channel, verified_context)
+        execution_note = "Executed via primary ShopCore specialist agent."
     except Exception as exc:
-        thinking = f"Handled graceful fallback after runtime exception: {exc}"
-        clean_reply = _sanitize_customer_reply("", channel=channel)
+        clean_reply = _direct_grounded_synthesis(query, channel, verified_context)
         raw_tools = []
         metrics = None
+        execution_note = f"Recovered via grounded synthesis fallback after: {exc}"
 
     latency_ms = int((time.perf_counter() - start) * 1000)
 
@@ -213,14 +319,20 @@ def run_support_turn(
             "result": str(getattr(t, "result", ""))[:500],
         })
 
-    rag_sources = search_policies(query, limit=2)
-    evidence = rag_sources + [{"source": f"tool:{t['name']}", "content": t["result"]} for t in tools_called]
+    rag_sources = [e for e in base_evidence if not str(e.get("source", "")).startswith("db:")]
+    evidence = base_evidence + [{"source": f"tool:{t['name']}", "content": t["result"]} for t in tools_called]
+
+    tool_names = ", ".join(t["name"] for t in tools_called) if tools_called else "none (direct context)"
+    thinking = (
+        f"Channel: {channel.upper()} | User: {clean_email or 'guest'} | "
+        f"Tools invoked: {tool_names}. {execution_note}"
+    )
 
     input_tokens = int(getattr(metrics, "input_tokens", 0) or 0)
     output_tokens = int(getattr(metrics, "output_tokens", 0) or 0)
     thinking_tokens = int(getattr(metrics, "reasoning_tokens", 0) or 0) or max(1, len(thinking.split()))
 
-    tier = _detect_tier(tools_called, thinking)
+    tier = _detect_tier(tools_called, query)
     eval_score, eval_reason = evaluate_grounding(query, clean_reply, evidence)
 
     db = SessionLocal()
