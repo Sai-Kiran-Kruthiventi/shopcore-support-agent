@@ -17,6 +17,7 @@ from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Form, Req
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy import literal_column
 from sqlalchemy.orm import Session
 from agno.os import AgentOS
 
@@ -401,17 +402,17 @@ def get_support_sessions(user_email: str):
     db = SessionLocal()
     try:
         rows = (
-            db.query(AgentTrace)
+            db.query(literal_column("rowid").label("row_num"), AgentTrace)
             .filter(
                 AgentTrace.user_email == clean_email,
                 AgentTrace.channel != "email",
             )
-            .order_by(AgentTrace.trace_id.asc())
+            .order_by(literal_column("rowid").asc())
             .all()
         )
         sessions_map: dict[str, dict] = {}
-        for r in rows:
-            sid = r.session_id or f"trace-{r.trace_id}"
+        for row_num, r in rows:
+            sid = r.session_id or f"trace-{row_num}"
             if sid not in sessions_map:
                 first_q = (r.query or "Support Conversation").strip()
                 title = first_q[:46] + ("..." if len(first_q) > 46 else "")
@@ -420,14 +421,14 @@ def get_support_sessions(user_email: str):
                     "title": title,
                     "channel": (r.channel or "chat").upper(),
                     "turn_count": 0,
-                    "last_trace_id": r.trace_id,
+                    "last_row_num": row_num,
                 }
             sessions_map[sid]["turn_count"] += 1
-            sessions_map[sid]["last_trace_id"] = r.trace_id
+            sessions_map[sid]["last_row_num"] = row_num
 
         sessions = sorted(
             sessions_map.values(),
-            key=lambda s: s["last_trace_id"],
+            key=lambda s: s["last_row_num"],
             reverse=True,
         )
         return {"sessions": sessions}
@@ -441,7 +442,7 @@ def get_support_history(
     session_id: str | None = None,
     exclude_email: bool = False,
 ):
-    """Fetches message history ordered strictly by auto-incrementing trace_id."""
+    """Fetches message history strictly in insertion order (oldest top, newest bottom)."""
     clean_email = user_email.strip().lower()
     db = SessionLocal()
     try:
@@ -451,7 +452,7 @@ def get_support_history(
         if session_id:
             q = q.filter(AgentTrace.session_id == session_id)
 
-        rows = q.order_by(AgentTrace.trace_id.asc()).all()
+        rows = q.order_by(literal_column("rowid").asc()).all()
         messages = [
             {
                 "trace_id": r.trace_id,
@@ -534,8 +535,8 @@ async def support_voice_turn(
 
 @app.get("/api/dev/conversations")
 def dev_list_conversations(db: Session = Depends(get_db)):
-    """Returns all customers who have interacted with support, ordered by latest trace_id."""
-    rows = db.query(AgentTrace).order_by(AgentTrace.trace_id.desc()).all()
+    """Returns all customers who have interacted with support, ordered by latest activity."""
+    rows = db.query(AgentTrace).order_by(literal_column("rowid").desc()).all()
     users_map = {u.email: u for u in db.query(User).all()}
     grouped: dict[str, dict] = {}
 
@@ -560,7 +561,7 @@ def dev_list_conversations(db: Session = Depends(get_db)):
 
 @app.get("/api/dev/conversations/{user_email}")
 def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
-    """Returns full conversation chronologically by trace_id so new developer replies appear at the bottom."""
+    """Returns full conversation strictly in insertion order so new developer replies appear at the bottom."""
     clean_email = user_email.strip().lower()
     query = db.query(AgentTrace)
     if clean_email == "guest@shopcore.local":
@@ -568,7 +569,7 @@ def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
     else:
         query = query.filter(AgentTrace.user_email == clean_email)
 
-    rows = query.order_by(AgentTrace.trace_id.asc()).all()
+    rows = query.order_by(literal_column("rowid").asc()).all()
     return {
         "user_email": clean_email,
         "ai_paused": clean_email in PAUSED_AI_USERS,
@@ -620,7 +621,7 @@ def dev_send_direct_reply(payload: DevChatReplyRequest, db: Session = Depends(ge
             AgentTrace.user_email == target_user,
             AgentTrace.channel != "email",
         )
-        .order_by(AgentTrace.trace_id.desc())
+        .order_by(literal_column("rowid").desc())
         .first()
     )
     active_session_id = latest_chat.session_id if latest_chat and latest_chat.session_id else f"dev-{clean_email}"
@@ -671,7 +672,7 @@ def dev_list_tickets(db: Session = Depends(get_db)):
             "dev_notes": t.dev_notes,
             "created_at": t.created_at.isoformat() if t.created_at else "",
         }
-        for t in db.query(Ticket).order_by(Ticket.created_at.desc()).all()
+        for t in db.query(Ticket).order_by(literal_column("rowid").desc()).all()
     ]
 
 
@@ -727,7 +728,7 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
                     AgentTrace.user_email == ticket.user_email,
                     AgentTrace.channel != "email",
                 )
-                .order_by(AgentTrace.trace_id.desc())
+                .order_by(literal_column("rowid").desc())
                 .first()
             )
             target_sid = latest_chat.session_id if latest_chat and latest_chat.session_id else f"ticket-{ticket.ticket_id}"
@@ -751,7 +752,7 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
 
 @app.get("/api/dev/traces")
 def dev_list_traces(limit: int = 50, db: Session = Depends(get_db)):
-    rows = db.query(AgentTrace).order_by(AgentTrace.trace_id.desc()).limit(limit).all()
+    rows = db.query(AgentTrace).order_by(literal_column("rowid").desc()).limit(limit).all()
     return [
         {
             "trace_id": r.trace_id,
