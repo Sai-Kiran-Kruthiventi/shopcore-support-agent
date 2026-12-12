@@ -5,6 +5,7 @@ import os
 import re
 import smtplib
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -32,13 +33,26 @@ from backend.email_worker import (
     _send_smtp_reply,
 )
 
-init_db()
-start_email_worker_background()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    with SessionLocal() as _db:
+        if _db.query(Product).count() == 0:
+            from backend.seed_data import seed_database
+            seed_database()
+    start_email_worker_background()
+    yield
+
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 groq_audio_client = GroqClient()
 
-app = FastAPI(title="ShopCore Commerce & AgentOS API", version="3.0.0")
+app = FastAPI(
+    title="ShopCore Commerce & AgentOS API",
+    version="3.0.0",
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -427,7 +441,7 @@ def get_support_history(
     session_id: str | None = None,
     exclude_email: bool = False,
 ):
-    """Fetches message history, isolating email from live chat/voice when requested."""
+    """Fetches message history ordered strictly by auto-incrementing trace_id."""
     clean_email = user_email.strip().lower()
     db = SessionLocal()
     try:
@@ -520,8 +534,8 @@ async def support_voice_turn(
 
 @app.get("/api/dev/conversations")
 def dev_list_conversations(db: Session = Depends(get_db)):
-    """Returns all customers who have interacted with support across all channels."""
-    rows = db.query(AgentTrace).order_by(AgentTrace.created_at.desc()).all()
+    """Returns all customers who have interacted with support, ordered by latest trace_id."""
+    rows = db.query(AgentTrace).order_by(AgentTrace.trace_id.desc()).all()
     users_map = {u.email: u for u in db.query(User).all()}
     grouped: dict[str, dict] = {}
 
@@ -535,7 +549,7 @@ def dev_list_conversations(db: Session = Depends(get_db)):
                 "tier": u.tier if u else "Guest",
                 "last_message": r.reply or r.query,
                 "last_channel": r.channel,
-                "last_time": r.created_at.isoformat(),
+                "last_time": r.created_at.isoformat() if r.created_at else "",
                 "message_count": 0,
                 "ai_paused": key in PAUSED_AI_USERS,
             }
@@ -546,6 +560,7 @@ def dev_list_conversations(db: Session = Depends(get_db)):
 
 @app.get("/api/dev/conversations/{user_email}")
 def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
+    """Returns full conversation chronologically by trace_id so new developer replies appear at the bottom."""
     clean_email = user_email.strip().lower()
     query = db.query(AgentTrace)
     if clean_email == "guest@shopcore.local":
@@ -553,7 +568,7 @@ def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
     else:
         query = query.filter(AgentTrace.user_email == clean_email)
 
-    rows = query.order_by(AgentTrace.created_at.asc()).all()
+    rows = query.order_by(AgentTrace.trace_id.asc()).all()
     return {
         "user_email": clean_email,
         "ai_paused": clean_email in PAUSED_AI_USERS,
@@ -573,7 +588,7 @@ def dev_get_conversation_thread(user_email: str, db: Session = Depends(get_db)):
                 "output_tokens": r.output_tokens,
                 "latency_ms": r.latency_ms,
                 "eval_score": r.eval_score,
-                "created_at": r.created_at.isoformat(),
+                "created_at": r.created_at.isoformat() if r.created_at else "",
             }
             for r in rows
         ],
@@ -621,6 +636,7 @@ def dev_send_direct_reply(payload: DevChatReplyRequest, db: Session = Depends(ge
         thinking="Sent directly by human developer.",
         eval_score=1.0,
         eval_reason="Human developer message.",
+        created_at=datetime.now(timezone.utc),
     )
     db.add(trace)
     db.commit()
@@ -653,7 +669,7 @@ def dev_list_tickets(db: Session = Depends(get_db)):
             "summary": t.summary,
             "status": t.status,
             "dev_notes": t.dev_notes,
-            "created_at": t.created_at.isoformat(),
+            "created_at": t.created_at.isoformat() if t.created_at else "",
         }
         for t in db.query(Ticket).order_by(Ticket.created_at.desc()).all()
     ]
@@ -669,13 +685,11 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
     if payload.dev_notes is not None:
         ticket.dev_notes = payload.dev_notes
 
-    # If this is a Refund ticket being approved/resolved, update the linked order status to 'Refunded'
     if ticket.order_id and "refund" in ticket.category.lower() and payload.status in {"Approved", "Resolved"}:
         order = db.query(Order).filter(Order.order_id == ticket.order_id).first()
         if order:
             order.status = "Refunded"
 
-    # Keep email tickets on the email channel and chat tickets on the chat channel
     if ticket.user_email and payload.customer_reply and payload.customer_reply.strip():
         reply_text = payload.customer_reply.strip()
         if (ticket.channel or "").lower() == "email":
@@ -704,6 +718,7 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
                 thinking=f"Developer resolved email ticket {ticket.ticket_id} and sent email update.",
                 eval_score=1.0,
                 eval_reason="Developer resolution update.",
+                created_at=datetime.now(timezone.utc),
             ))
         else:
             latest_chat = (
@@ -727,6 +742,7 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
                 thinking=f"Developer resolved ticket {ticket.ticket_id} and notified customer.",
                 eval_score=1.0,
                 eval_reason="Developer resolution update.",
+                created_at=datetime.now(timezone.utc),
             ))
 
     db.commit()
@@ -735,7 +751,7 @@ async def dev_resolve_ticket(ticket_id: str, payload: TicketResolveRequest, db: 
 
 @app.get("/api/dev/traces")
 def dev_list_traces(limit: int = 50, db: Session = Depends(get_db)):
-    rows = db.query(AgentTrace).order_by(AgentTrace.created_at.desc()).limit(limit).all()
+    rows = db.query(AgentTrace).order_by(AgentTrace.trace_id.desc()).limit(limit).all()
     return [
         {
             "trace_id": r.trace_id,
@@ -755,7 +771,7 @@ def dev_list_traces(limit: int = 50, db: Session = Depends(get_db)):
             "latency_ms": r.latency_ms,
             "eval_score": r.eval_score,
             "eval_reason": r.eval_reason,
-            "created_at": r.created_at.isoformat(),
+            "created_at": r.created_at.isoformat() if r.created_at else "",
         }
         for r in rows
     ]
